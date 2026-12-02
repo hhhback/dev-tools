@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도형의 닮음 - 수업자료</title>
+<style>
+  :root { --ink:#1f2933; --muted:#5f6c7b; --paper:#fbfaf6; --card:#fff; --line:#dcd8cc; --c1:#d9480f; --c2:#1c7ed6; --accent:#2b8a3e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); line-height:1.65;
+    font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif; }
+  .sheet { max-width:980px; margin:0 auto; padding:28px 16px 48px; }
+  .back { font-size:14px; color:var(--c2); text-decoration:none; }
+  header { border-bottom:3px solid var(--ink); padding-bottom:14px; margin-bottom:20px; }
+  .meta { color:var(--muted); font-size:14px; margin:0 0 4px; }
+  h1 { margin:0 0 12px; font-size:28px; letter-spacing:-0.02em; }
+  .goal { background:var(--card); border:1px solid var(--line); border-left:6px solid var(--accent); padding:10px 14px; border-radius:6px; font-size:16px; }
+  .goal b { color:var(--accent); margin-right:6px; }
+  h2 { font-size:19px; margin:0 0 10px; }
+  h2 .no { display:inline-block; width:26px; height:26px; line-height:26px; text-align:center; background:var(--ink); color:#fff; border-radius:50%; font-size:14px; margin-right:8px; }
+  section { margin-bottom:22px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  .card + .card { margin-top:14px; }
+  .explore { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start; }
+  @media (max-width:760px) { .explore, .concepts { grid-template-columns:1fr !important; } }
+  svg { width:100%; height:auto; display:block; background:#fff; border:1px solid var(--line); border-radius:8px; }
+  .eq { font-size:24px; font-weight:700; text-align:center; margin:4px 0 12px; font-variant-numeric:tabular-nums; }
+  .c1 { color:var(--c1); } .c2 { color:var(--c2); } .b { font-weight:700; }
+  .ctrl { margin-bottom:10px; }
+  .ctrl label { display:flex; justify-content:space-between; font-weight:600; }
+  .ctrl input[type=range], .ctrl select { width:100%; }
+  .ctrl input[type=number], .ctrl select { font:inherit; padding:3px 6px; }
+  .row { display:flex; gap:10px; align-items:center; margin-bottom:10px; flex-wrap:wrap; }
+  .row input[type=number] { width:80px; font:inherit; padding:3px 6px; }
+  .readout { font-size:15px; background:var(--paper); border-radius:8px; padding:10px 12px; }
+  .readout p { margin:2px 0; }
+  .tasks { margin:12px 0 0; padding-left:20px; font-size:15px; }
+  .concepts { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .concepts .card + .card { margin-top:0; }
+  .concept { border-top:5px solid; }
+  .concept.c1 { border-top-color:var(--c1); color:inherit; } .concept.c2 { border-top-color:var(--c2); color:inherit; }
+  .concept h3 { margin:0 0 6px; font-size:17px; }
+  .concept.c1 h3 { color:var(--c1); } .concept.c2 h3 { color:var(--c2); }
+  .formula { background:var(--paper); border-radius:6px; padding:8px 12px; margin:8px 0; text-align:center; font-size:17px; }
+  .concept ul { margin:6px 0 0; padding-left:18px; font-size:15px; }
+  .quiz { margin:0; padding:0; list-style:none; counter-reset:q; }
+  .quiz li { counter-increment:q; padding:10px 0; border-bottom:1px dashed var(--line); }
+  .quiz li:last-child { border-bottom:0; }
+  .quiz li::before { content:counter(q) "."; font-weight:700; margin-right:6px; }
+  details { display:inline-block; vertical-align:top; margin-left:4px; }
+  summary { cursor:pointer; color:var(--c2); font-size:14px; }
+  details p { margin:4px 0 0; padding:6px 10px; background:#edf6ff; border-radius:6px; font-size:14px; }
+  .blank { display:inline-block; min-width:90px; border-bottom:2px solid var(--ink); text-align:center; color:transparent; }
+  .blank.show { color:var(--accent); font-weight:700; }
+  button { font:inherit; font-size:14px; padding:4px 12px; border:1px solid var(--ink); background:#fff; border-radius:6px; cursor:pointer; }
+  .summary-box p { margin:6px 0; font-size:16px; }
+  .ov { text-decoration:overline; }
+  table.dice { border-collapse:collapse; width:100%; text-align:center; }
+  table.dice td, table.dice th { border:1px solid var(--line); padding:6px 0; font-size:14px; }
+  table.dice td.hit { background:#ffe3d3; color:var(--c1); font-weight:700; }
+  .hub { display:grid; gap:12px; }
+  .hub a { display:block; color:inherit; text-decoration:none; }
+  .hub .card { transition:border-color .15s; } .hub a:hover .card { border-color:var(--c2); }
+  .hub .tag { font-size:13px; color:var(--muted); } .hub h3 { margin:2px 0 4px; font-size:19px; }
+  .hub p { margin:2px 0; font-size:15px; } .hub .q { color:var(--accent); font-weight:600; }
+  @media print { body { background:#fff; } .sheet { padding:0; max-width:none; } input, select, button, details, .back { display:none; } .blank { color:transparent !important; } }
+</style>
+<link rel="stylesheet" href="../textbook-theme.css">
+</head>
+<body>
+<main class="sheet" data-unit="5">
+<a class="back" href="../index.html">← 전체 단원</a>
+
+<header data-unit="5">
+  <p class="meta">중학교 2학년 수학 · 2학기 ⑤ 도형의 닮음</p>
+  <h1>닮음비와 넓이비</h1>
+  <div class="goal"><b>학습목표</b>닮음비와 넓이비의 관계를 설명하고, 닮은 도형의 변의 길이와 넓이를 구할 수 있다.</div>
+</header>
+
+<section>
+  <h2><span class="no">1</span>직접 움직여 보며 탐구하기</h2>
+  <div class="card explore">
+    <svg id="sim" viewBox="0 0 480 340" role="img" aria-label="닮은 두 삼각형"></svg>
+    <div>
+      <div class="eq">닮음비 <span class="c1">1 : <span id="kTxt"></span></span></div>
+      <div class="ctrl"><label for="k">두 번째 삼각형의 배율 k <span class="c1" id="kVal"></span></label>
+        <input id="k" type="range" min="0.5" max="2.5" step="0.5" value="1.5"></div>
+      <div class="readout" id="out"></div>
+      <ol class="tasks">
+        <li>변의 길이가 k배가 되면 넓이는 몇 배가 되나요?</li>
+        <li>k = 2일 때 넓이는 처음의 몇 배인지 눈으로 확인해 보세요.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="no">2</span>개념 정리</h2>
+  <div class="concepts">
+    <div class="card concept c1">
+      <h3>닮음과 닮음비</h3>
+      <div class="formula">닮음비 m : n → 넓이비 m² : n²</div>
+      <ul>
+        <li>닮음: 한 도형을 일정한 비율로 확대·축소해 다른 도형과 합동이 되는 관계</li>
+        <li>대응하는 변의 길이의 비는 모두 같고, 대응각의 크기는 같습니다.</li>
+        <li>삼각형의 닮음 조건: <b>SSS</b>(세 변의 비), <b>SAS</b>(두 변의 비와 끼인각), <b>AA</b>(두 각)</li>
+      </ul>
+    </div>
+    <div class="card concept c2">
+      <h3>평행선과 선분의 길이의 비</h3>
+      <div class="formula">DE ∥ BC 이면 AD : AB = AE : AC = DE : BC</div>
+      <ul>
+        <li>삼각형 ABC에서 DE ∥ BC 이면 △ADE ∽ △ABC (AA 닮음)입니다.</li>
+        <li>세 개의 평행선이 두 직선과 만날 때 대응하는 선분의 길이의 비는 같습니다.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="no">3</span>확인 문제</h2>
+  <div class="card">
+    <ol class="quiz">
+      <li>닮음비가 2 : 3인 두 도형의 넓이비를 구하시오.
+        <details><summary>정답 보기</summary><p>2² : 3² = 4 : 9</p></details></li>
+      <li>닮음비가 1 : 2인 두 삼각형에서 작은 삼각형의 넓이가 5일 때, 큰 삼각형의 넓이는?
+        <details><summary>정답 보기</summary><p>넓이비 1 : 4 이므로 5 × 4 = 20</p></details></li>
+      <li>△ABC에서 DE ∥ BC, AD = 3, DB = 2, BC = 10 일 때 DE의 길이는?
+        <details><summary>정답 보기</summary><p>AB = 5, AD : AB = DE : BC → 3 : 5 = DE : 10, DE = 6</p></details></li>
+      <li>두 삼각형이 AA 닮음이 되는 조건을 설명하시오.
+        <details><summary>정답 보기</summary><p>두 쌍의 대응각의 크기가 각각 같으면 나머지 한 각도 같으므로 닮음입니다.</p></details></li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <h2><span class="no">4</span>오늘의 정리</h2>
+  <div class="card summary-box">
+    <p>닮음비가 m : n 이면 대응하는 변의 길이의 비는 <span class="blank" data-k>m : n</span>, 넓이비는 <span class="blank" data-k>m² : n²</span> 입니다.</p>
+    <p>삼각형의 닮음 조건은 <span class="blank" data-k>SSS</span>, <span class="blank" data-k>SAS</span>, <span class="blank" data-k>AA</span> 입니다.</p>
+    <button id="reveal" type="button">빈칸 확인하기</button>
+  </div>
+</section>
+
+</main>
+
+<script>
+  const NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, text) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  const fmt = n => String(n).replace("-", "−");
+  document.getElementById("reveal").addEventListener("click", () => {
+    document.querySelectorAll("[data-k]").forEach(e => e.classList.toggle("show"));
+  });
+
+const sim = document.getElementById("sim");
+const kIn = document.getElementById("k");
+const U = 30, BASE = 320;
+
+function drawTriangle(x, k, fill, stroke) {
+  const w = 4 * U * k, h = 3 * U * k;
+  sim.append(el("polygon", { points: `${x},${BASE} ${x + w},${BASE} ${x},${BASE - h}`, fill, stroke, "stroke-width": 2.5 }));
+  sim.append(el("rect", { x: x, y: BASE - 10, width: 10, height: 10, fill: "none", stroke }));
+  sim.append(el("text", { x: x + w / 2, y: BASE + 16, "text-anchor": "middle", "font-size": 13 }, `${4 * k}`));
+  sim.append(el("text", { x: x - 6, y: BASE - h / 2, "text-anchor": "end", "font-size": 13 }, `${3 * k}`));
+}
+
+function render() {
+  const k = parseFloat(kIn.value);
+  sim.replaceChildren();
+  drawTriangle(20, 1, "#edf6ff", "#1c7ed6");
+  drawTriangle(190, k, "#fff4ec", "#d9480f");
+  document.getElementById("kVal").textContent = `× ${k}`;
+  document.getElementById("kTxt").textContent = k;
+  document.getElementById("out").innerHTML =
+    `<p>세 변: 3, 4, 5 → <b class="c1">${3 * k}, ${4 * k}, ${5 * k}</b></p>
+     <p>닮음비 = 1 : <b>${k}</b></p>
+     <p>넓이: 6 → <b class="c1">${6 * k * k}</b> (넓이비 1 : <b>${k * k}</b> = 닮음비의 제곱)</p>`;
+}
+kIn.addEventListener("input", render);
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>유리수와 식의 계산 - 수업자료</title>
+<style>
+  :root { --ink:#1f2933; --muted:#5f6c7b; --paper:#fbfaf6; --card:#fff; --line:#dcd8cc; --c1:#d9480f; --c2:#1c7ed6; --accent:#2b8a3e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); line-height:1.65;
+    font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif; }
+  .sheet { max-width:980px; margin:0 auto; padding:28px 16px 48px; }
+  .back { font-size:14px; color:var(--c2); text-decoration:none; }
+  header { border-bottom:3px solid var(--ink); padding-bottom:14px; margin-bottom:20px; }
+  .meta { color:var(--muted); font-size:14px; margin:0 0 4px; }
+  h1 { margin:0 0 12px; font-size:28px; letter-spacing:-0.02em; }
+  .goal { background:var(--card); border:1px solid var(--line); border-left:6px solid var(--accent); padding:10px 14px; border-radius:6px; font-size:16px; }
+  .goal b { color:var(--accent); margin-right:6px; }
+  h2 { font-size:19px; margin:0 0 10px; }
+  h2 .no { display:inline-block; width:26px; height:26px; line-height:26px; text-align:center; background:var(--ink); color:#fff; border-radius:50%; font-size:14px; margin-right:8px; }
+  section { margin-bottom:22px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  .card + .card { margin-top:14px; }
+  .explore { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start; }
+  @media (max-width:760px) { .explore, .concepts { grid-template-columns:1fr !important; } }
+  svg { width:100%; height:auto; display:block; background:#fff; border:1px solid var(--line); border-radius:8px; }
+  .eq { font-size:24px; font-weight:700; text-align:center; margin:4px 0 12px; font-variant-numeric:tabular-nums; }
+  .c1 { color:var(--c1); } .c2 { color:var(--c2); } .b { font-weight:700; }
+  .ctrl { margin-bottom:10px; }
+  .ctrl label { display:flex; justify-content:space-between; font-weight:600; }
+  .ctrl input[type=range], .ctrl select { width:100%; }
+  .ctrl input[type=number], .ctrl select { font:inherit; padding:3px 6px; }
+  .row { display:flex; gap:10px; align-items:center; margin-bottom:10px; flex-wrap:wrap; }
+  .row input[type=number] { width:80px; font:inherit; padding:3px 6px; }
+  .readout { font-size:15px; background:var(--paper); border-radius:8px; padding:10px 12px; }
+  .readout p { margin:2px 0; }
+  .tasks { margin:12px 0 0; padding-left:20px; font-size:15px; }
+  .concepts { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .concepts .card + .card { margin-top:0; }
+  .concept { border-top:5px solid; }
+  .concept.c1 { border-top-color:var(--c1); color:inherit; } .concept.c2 { border-top-color:var(--c2); color:inherit; }
+  .concept h3 { margin:0 0 6px; font-size:17px; }
+  .concept.c1 h3 { color:var(--c1); } .concept.c2 h3 { color:var(--c2); }
+  .formula { background:var(--paper); border-radius:6px; padding:8px 12px; margin:8px 0; text-align:center; font-size:17px; }
+  .concept ul { margin:6px 0 0; padding-left:18px; font-size:15px; }
+  .quiz { margin:0; padding:0; list-style:none; counter-reset:q; }
+  .quiz li { counter-increment:q; padding:10px 0; border-bottom:1px dashed var(--line); }
+  .quiz li:last-child { border-bottom:0; }
+  .quiz li::before { content:counter(q) "."; font-weight:700; margin-right:6px; }
+  details { display:inline-block; vertical-align:top; margin-left:4px; }
+  summary { cursor:pointer; color:var(--c2); font-size:14px; }
+  details p { margin:4px 0 0; padding:6px 10px; background:#edf6ff; border-radius:6px; font-size:14px; }
+  .blank { display:inline-block; min-width:90px; border-bottom:2px solid var(--ink); text-align:center; color:transparent; }
+  .blank.show { color:var(--accent); font-weight:700; }
+  button { font:inherit; font-size:14px; padding:4px 12px; border:1px solid var(--ink); background:#fff; border-radius:6px; cursor:pointer; }
+  .summary-box p { margin:6px 0; font-size:16px; }
+  .ov { text-decoration:overline; }
+  table.dice { border-collapse:collapse; width:100%; text-align:center; }
+  table.dice td, table.dice th { border:1px solid var(--line); padding:6px 0; font-size:14px; }
+  table.dice td.hit { background:#ffe3d3; color:var(--c1); font-weight:700; }
+  .hub { display:grid; gap:12px; }
+  .hub a { display:block; color:inherit; text-decoration:none; }
+  .hub .card { transition:border-color .15s; } .hub a:hover .card { border-color:var(--c2); }
+  .hub .tag { font-size:13px; color:var(--muted); } .hub h3 { margin:2px 0 4px; font-size:19px; }
+  .hub p { margin:2px 0; font-size:15px; } .hub .q { color:var(--accent); font-weight:600; }
+  @media print { body { background:#fff; } .sheet { padding:0; max-width:none; } input, select, button, details, .back { display:none; } .blank { color:transparent !important; } }
+</style>
+<link rel="stylesheet" href="../textbook-theme.css">
+</head>
+<body>
+<main class="sheet" data-unit="1">
+<a class="back" href="../index.html">← 전체 단원</a>
+
+<header data-unit="1">
+  <p class="meta">중학교 2학년 수학 · 1학기 ① 유리수와 식의 계산</p>
+  <h1>순환소수와 식의 계산</h1>
+  <div class="goal"><b>학습목표</b>분모의 소인수를 이용해 분수가 유한소수인지 순환소수인지 판별하고, 지수법칙으로 단항식을 계산할 수 있다.</div>
+</header>
+
+<section>
+  <h2><span class="no">1</span>분수를 소수로 바꿔 보며 탐구하기</h2>
+  <div class="card explore">
+    <div>
+      <div class="eq"><span class="c1" id="fracN"></span> ÷ <span class="c2" id="fracD"></span></div>
+      <div class="row">
+        <label>분자 <input id="n" type="number" min="1" max="99" value="5"></label>
+        <label>분모 <input id="d" type="number" min="2" max="99" value="12"></label>
+      </div>
+      <div class="readout" id="out"></div>
+    </div>
+    <ol class="tasks" style="margin:0">
+      <li>분모가 2, 4, 5, 8, 20일 때 소수는 어떻게 끝나나요?</li>
+      <li>분모가 3, 6, 7, 9, 12일 때는 어떤가요?</li>
+      <li>약분한 뒤의 분모를 소인수분해하면 어떤 규칙이 보이나요?</li>
+      <li>6/15처럼 약분되는 분수는 약분 전과 후의 판정이 같은지 확인해 보세요.</li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <h2><span class="no">2</span>개념 정리</h2>
+  <div class="concepts">
+    <div class="card concept c1">
+      <h3>유한소수와 순환소수</h3>
+      <div class="formula">기약분수의 분모의 소인수가 <b>2나 5뿐</b> → 유한소수</div>
+      <ul>
+        <li>그 밖의 소인수(3, 7 등)가 있으면 <b>순환소수</b>입니다.</li>
+        <li>순환소수는 같은 숫자의 배열(순환마디)이 끝없이 반복됩니다.</li>
+        <li>예: 0.333… = 0.<span class="ov">3</span> = 1/3</li>
+        <li>판별할 때는 반드시 <b>먼저 기약분수로 약분</b>합니다.</li>
+      </ul>
+    </div>
+    <div class="card concept c2">
+      <h3>지수법칙과 식의 계산</h3>
+      <div class="formula">aᵐ × aⁿ = aᵐ⁺ⁿ , (aᵐ)ⁿ = aᵐⁿ</div>
+      <ul>
+        <li>aᵐ ÷ aⁿ = aᵐ⁻ⁿ (m &gt; n), (ab)ⁿ = aⁿbⁿ</li>
+        <li>단항식의 곱셈·나눗셈은 계수끼리, 문자끼리 계산합니다.</li>
+        <li>다항식의 덧셈·뺄셈은 <b>동류항</b>끼리 모아 계산합니다.</li>
+        <li>괄호 앞이 −이면 괄호 안의 부호가 모두 바뀝니다.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="no">3</span>확인 문제</h2>
+  <div class="card">
+    <ol class="quiz">
+      <li>5/12를 소수로 나타내면 유한소수인가 순환소수인가?
+        <details><summary>정답 보기</summary><p>12 = 2² × 3 이므로 소인수 3이 있어 순환소수입니다. (0.41666… = 0.41<span class="ov">6</span>)</p></details></li>
+      <li>a² × a³ 과 (a²)³ 을 각각 간단히 하시오.
+        <details><summary>정답 보기</summary><p>a² × a³ = a⁵, (a²)³ = a⁶</p></details></li>
+      <li>(2x²y)³ ÷ 4x²y 를 계산하시오.
+        <details><summary>정답 보기</summary><p>(2x²y)³ = 8x⁶y³ 이므로 8x⁶y³ ÷ 4x²y = 2x⁴y²</p></details></li>
+      <li>2(x + 3) − (x − 4) 를 간단히 하시오.
+        <details><summary>정답 보기</summary><p>2x + 6 − x + 4 = x + 10 (뺄셈의 괄호를 풀 때 −4 → +4)</p></details></li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <h2><span class="no">4</span>오늘의 정리</h2>
+  <div class="card summary-box">
+    <p>기약분수의 분모의 소인수가 <span class="blank" data-k>2나 5뿐</span>이면 유한소수, 아니면 <span class="blank" data-k>순환소수</span>입니다.</p>
+    <p>aᵐ × aⁿ = a<span class="blank" data-k>ᵐ⁺ⁿ</span>, (aᵐ)ⁿ = a<span class="blank" data-k>ᵐⁿ</span> 입니다.</p>
+    <button id="reveal" type="button">빈칸 확인하기</button>
+  </div>
+</section>
+
+</main>
+
+<script>
+  const NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, text) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  const fmt = n => String(n).replace("-", "−");
+  document.getElementById("reveal").addEventListener("click", () => {
+    document.querySelectorAll("[data-k]").forEach(e => e.classList.toggle("show"));
+  });
+
+const nIn = document.getElementById("n"), dIn = document.getElementById("d");
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+
+function primeFactors(x) {
+  const f = [];
+  for (let p = 2; p <= x; p++) while (x % p === 0) { f.push(p); x /= p; }
+  return f;
+}
+
+function longDivision(n, d) {
+  const digits = [], seen = new Map();
+  let rem = n % d;
+  while (rem !== 0 && !seen.has(rem) && digits.length < 60) {
+    seen.set(rem, digits.length);
+    rem *= 10;
+    digits.push(Math.floor(rem / d));
+    rem %= d;
+  }
+  if (rem === 0) return { whole: Math.floor(n / d), head: digits, loop: [] };
+  const start = seen.get(rem);
+  return { whole: Math.floor(n / d), head: digits.slice(0, start), loop: digits.slice(start) };
+}
+
+function render() {
+  const n = parseInt(nIn.value), d = parseInt(dIn.value);
+  const out = document.getElementById("out");
+  if (!(n >= 1 && d >= 2)) { out.textContent = "분자는 1 이상, 분모는 2 이상의 정수를 넣어 주세요."; return; }
+  const g = gcd(n, d), rn = n / g, rd = d / g;
+  const factors = primeFactors(rd);
+  const finite = factors.every(p => p === 2 || p === 5);
+  const r = longDivision(rn, rd);
+  const dec = r.loop.length
+    ? `${r.whole}.${r.head.join("")}<span class="ov">${r.loop.join("")}</span> (순환마디 ${r.loop.join("")})`
+    : `${r.whole}${r.head.length ? "." + r.head.join("") : ""}`;
+  document.getElementById("fracN").textContent = n;
+  document.getElementById("fracD").textContent = d;
+  out.innerHTML = `
+    <p>기약분수: <b>${rn}/${rd}</b>${g > 1 ? ` (${g}로 약분)` : ""}</p>
+    <p>분모 ${rd}의 소인수분해: <b>${rd === 1 ? "1" : factors.join(" × ")}</b></p>
+    <p>소수 표현: <b class="c1">${dec}</b></p>
+    <p>판정: <b class="c2">${finite ? "유한소수 (소인수가 2, 5뿐)" : "순환소수 (2, 5 이외의 소인수 있음)"}</b></p>`;
+}
+nIn.addEventListener("input", render);
+dIn.addEventListener("input", render);
+render();
+</script>
+</body>
+</html>

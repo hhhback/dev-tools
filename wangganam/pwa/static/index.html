@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#1b1510" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="apple-mobile-web-app-title" content="왕가남" />
+    <title>왕가남</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="icon" type="image/png" href="/icon-192.png" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #120d09;
+        --panel: rgba(33, 24, 18, 0.96);
+        --panel-border: rgba(255, 191, 128, 0.18);
+        --text: #f7efe8;
+        --muted: #b8a89a;
+        --assistant: #231913;
+        --user: #ffb66b;
+        --user-text: #26160a;
+        --button: #36261b;
+        --button-hover: #443023;
+        --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background:
+          radial-gradient(circle at top, rgba(255, 182, 107, 0.14), transparent 38%),
+          linear-gradient(180deg, #1b1510 0%, #120d09 55%, #0b0806 100%);
+        color: var(--text);
+        font-family:
+          "Apple SD Gothic Neo",
+          "Pretendard",
+          "Noto Sans KR",
+          sans-serif;
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .app {
+        display: flex;
+        min-height: 100vh;
+        flex-direction: column;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding:
+          calc(env(safe-area-inset-top, 0px) + 1rem)
+          1rem
+          0.9rem;
+        backdrop-filter: blur(20px);
+        background: rgba(11, 8, 6, 0.78);
+        border-bottom: 1px solid var(--panel-border);
+      }
+
+      .brand {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: 1.1rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .brand p {
+        margin: 0;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+
+      .topbar button,
+      .composer button {
+        border: 0;
+        border-radius: 999px;
+        background: var(--button);
+        color: var(--text);
+        font: inherit;
+        cursor: pointer;
+        transition:
+          background-color 180ms ease,
+          transform 180ms ease;
+      }
+
+      .topbar button {
+        min-height: 2.75rem;
+        padding: 0 1rem;
+        font-size: 0.92rem;
+        white-space: nowrap;
+      }
+
+      .topbar button:active,
+      .composer button:active {
+        transform: scale(0.98);
+      }
+
+      .topbar button:hover,
+      .composer button:hover {
+        background: var(--button-hover);
+      }
+
+      .feed {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1rem 1rem 8.5rem;
+      }
+
+      .messages {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        width: min(100%, 42rem);
+        margin: 0 auto;
+      }
+
+      .message {
+        display: flex;
+      }
+
+      .message.assistant {
+        justify-content: flex-start;
+      }
+
+      .message.user {
+        justify-content: flex-end;
+      }
+
+      .bubble {
+        max-width: min(88%, 28rem);
+        padding: 0.85rem 1rem;
+        border-radius: 1.2rem;
+        line-height: 1.5;
+        font-size: 0.98rem;
+        white-space: pre-wrap;
+        word-break: break-word;
+        box-shadow: var(--shadow);
+      }
+
+      .message.assistant .bubble {
+        border-top-left-radius: 0.4rem;
+        background: var(--assistant);
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        white-space: normal;
+      }
+
+      .message.assistant .bubble :first-child {
+        margin-top: 0;
+      }
+
+      .message.assistant .bubble :last-child {
+        margin-bottom: 0;
+      }
+
+      .message.assistant .bubble h1,
+      .message.assistant .bubble h2,
+      .message.assistant .bubble h3,
+      .message.assistant .bubble h4 {
+        margin: 0.85em 0 0.4em;
+        line-height: 1.3;
+        font-weight: 700;
+      }
+
+      .message.assistant .bubble h1 { font-size: 1.15rem; }
+      .message.assistant .bubble h2 { font-size: 1.08rem; }
+      .message.assistant .bubble h3 { font-size: 1rem; color: #ffd28d; }
+      .message.assistant .bubble h4 { font-size: 0.95rem; color: #ffd28d; }
+
+      .message.assistant .bubble p {
+        margin: 0.45em 0;
+      }
+
+      .message.assistant .bubble strong {
+        color: #ffe2b8;
+      }
+
+      .message.assistant .bubble em {
+        color: #f0d6c0;
+      }
+
+      .message.assistant .bubble ul,
+      .message.assistant .bubble ol {
+        margin: 0.45em 0;
+        padding-left: 1.4em;
+      }
+
+      .message.assistant .bubble li {
+        margin: 0.2em 0;
+      }
+
+      .message.assistant .bubble li > p {
+        margin: 0.2em 0;
+      }
+
+      .message.assistant .bubble blockquote {
+        margin: 0.55em 0;
+        padding: 0.4em 0.85em;
+        border-left: 3px solid var(--user);
+        background: rgba(255, 182, 107, 0.08);
+        border-radius: 0 0.5rem 0.5rem 0;
+        color: var(--muted);
+      }
+
+      .message.assistant .bubble blockquote p {
+        margin: 0.25em 0;
+      }
+
+      .message.assistant .bubble code {
+        background: rgba(255, 191, 128, 0.12);
+        padding: 0.05em 0.35em;
+        border-radius: 0.3rem;
+        font-family: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+        font-size: 0.92em;
+        color: #ffd28d;
+      }
+
+      .message.assistant .bubble pre {
+        margin: 0.55em 0;
+        padding: 0.7em 0.9em;
+        background: rgba(0, 0, 0, 0.32);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 0.6rem;
+        overflow-x: auto;
+        font-size: 0.88rem;
+        line-height: 1.45;
+      }
+
+      .message.assistant .bubble pre code {
+        background: transparent;
+        padding: 0;
+        color: var(--text);
+      }
+
+      .message.assistant .bubble hr {
+        margin: 0.85em 0;
+        border: 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .message.assistant .bubble a {
+        color: var(--user);
+        text-decoration: underline;
+      }
+
+      .message.assistant .bubble table {
+        border-collapse: collapse;
+        margin: 0.55em 0;
+        font-size: 0.9rem;
+      }
+
+      .message.assistant .bubble th,
+      .message.assistant .bubble td {
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        padding: 0.35em 0.6em;
+        text-align: left;
+      }
+
+      .message.assistant .bubble th {
+        background: rgba(255, 191, 128, 0.08);
+      }
+
+      .message.user .bubble {
+        border-top-right-radius: 0.4rem;
+        background: var(--user);
+        color: var(--user-text);
+      }
+
+      .status {
+        width: min(100%, 42rem);
+        margin: 0 auto 0.85rem;
+        padding: 0 0.15rem;
+        font-size: 0.84rem;
+        color: var(--muted);
+        min-height: 1.2rem;
+      }
+
+      .status.error {
+        color: #ff8e8e;
+      }
+
+      .status.warning {
+        color: #ffd28d;
+      }
+
+      .composer-wrap {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        padding:
+          0.85rem
+          1rem
+          calc(env(safe-area-inset-bottom, 0px) + 0.9rem);
+        background:
+          linear-gradient(180deg, rgba(11, 8, 6, 0) 0%, rgba(11, 8, 6, 0.78) 22%, rgba(11, 8, 6, 0.96) 100%);
+      }
+
+      .composer {
+        display: flex;
+        align-items: flex-end;
+        gap: 0.75rem;
+        width: min(100%, 42rem);
+        margin: 0 auto;
+        padding: 0.7rem;
+        border: 1px solid var(--panel-border);
+        border-radius: 1.35rem;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+      }
+
+      .composer textarea {
+        width: 100%;
+        min-height: 3rem;
+        max-height: 8rem;
+        border: 0;
+        resize: none;
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        line-height: 1.5;
+      }
+
+      .composer textarea::placeholder {
+        color: #918172;
+      }
+
+      .composer textarea:focus {
+        outline: none;
+      }
+
+      .composer button {
+        min-width: 4.8rem;
+        min-height: 3rem;
+        padding: 0 1rem;
+        background: var(--user);
+        color: var(--user-text);
+        font-weight: 700;
+      }
+
+      .composer button[disabled],
+      .topbar button[disabled],
+      .composer textarea[disabled] {
+        opacity: 0.58;
+        cursor: not-allowed;
+      }
+
+      @media (min-width: 720px) {
+        .topbar {
+          padding-right: 1.4rem;
+          padding-left: 1.4rem;
+        }
+
+        .feed {
+          padding-right: 1.4rem;
+          padding-left: 1.4rem;
+        }
+
+        .composer-wrap {
+          padding-right: 1.4rem;
+          padding-left: 1.4rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <h1>왕가남</h1>
+          <p>운동 기록과 질문을 한 화면에서 이어가세요.</p>
+        </div>
+        <button id="reset-button" type="button">새 대화</button>
+      </header>
+
+      <main class="feed" id="feed">
+        <div class="messages" id="messages" aria-live="polite"></div>
+      </main>
+
+      <div class="composer-wrap">
+        <div class="status" id="status"></div>
+        <form class="composer" id="chat-form">
+          <label class="sr-only" for="message-input" hidden>운동 입력</label>
+          <textarea
+            id="message-input"
+            name="message"
+            rows="1"
+            maxlength="1200"
+            placeholder="운동 기록을 입력하세요…"
+            autocomplete="off"
+            required
+          ></textarea>
+          <button id="send-button" type="submit">보내기</button>
+        </form>
+      </div>
+    </div>
+
+    
+    
+    
+  </body>
+</html>

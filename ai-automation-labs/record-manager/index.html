@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>기록 관리 앱</title>
+  <style>
+    /* 3교시 실습의 완성 예시 — 입력 → 목록 → localStorage 저장.
+       비개발자가 Claude에게 자연어로 시켜 만드는 결과물의 "정답" 버전입니다. */
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      max-width: 640px; margin: 40px auto; padding: 0 20px;
+      background: #f5f6f8; color: #222;
+    }
+    h1 { font-size: 1.6rem; margin-bottom: 4px; }
+    p.sub { color: #777; margin-top: 0; font-size: 0.9rem; }
+    .input-row { display: flex; gap: 8px; margin: 20px 0; }
+    #content {
+      flex: 1; padding: 12px 14px; font-size: 1rem;
+      border: 1px solid #ccd; border-radius: 8px; background: #fff;
+    }
+    #addBtn {
+      padding: 12px 20px; font-size: 1rem; font-weight: 600; cursor: pointer;
+      border: none; border-radius: 8px; background: #3b82f6; color: #fff;
+    }
+    #addBtn:hover { background: #2563eb; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #fff; border: 1px solid #e5e7eb; border-radius: 8px;
+      padding: 12px 14px; margin-bottom: 8px;
+    }
+    li .text { flex: 1; }
+    li .del {
+      border: none; background: none; color: #ef4444; cursor: pointer;
+      font-size: 0.9rem; padding: 4px 8px;
+    }
+    .empty { color: #aaa; text-align: center; padding: 30px 0; }
+  </style>
+</head>
+<body>
+  <h1>📒 기록 관리 앱</h1>
+  <p class="sub">입력 → 추가 → 목록에 쌓임 → 새로고침해도 남아있음 (localStorage 저장)</p>
+
+  <div class="input-row">
+    <input id="content" type="text" placeholder="예: ABC상사 3/15 방문 - 견적 논의" autocomplete="off">
+    <button id="addBtn">추가</button>
+  </div>
+
+  <ul id="list"></ul>
+
+  <script>
+    const KEY = "기록목록";          // localStorage에 저장할 이름표
+    const input = document.getElementById("content");
+    const list = document.getElementById("list");
+
+    // 1) 저장된 목록 불러오기 (없으면 빈 배열)
+    let items = JSON.parse(localStorage.getItem(KEY) || "[]");
+
+    // 2) 화면에 목록 그리기
+    function render() {
+      list.innerHTML = "";
+      if (items.length === 0) {
+        list.innerHTML = '<li class="empty">아직 기록이 없어요. 위에 입력하고 추가를 눌러보세요.</li>';
+        return;
+      }
+      items.forEach((text, i) => {
+        const li = document.createElement("li");
+        li.innerHTML = `<span class="text"></span><button class="del">삭제</button>`;
+        li.querySelector(".text").textContent = text;   // 사용자 입력은 textContent로 안전하게
+        li.querySelector(".del").onclick = () => remove(i);
+        list.appendChild(li);
+      });
+    }
+
+    // 3) 추가하기
+    function add() {
+      const text = input.value.trim();
+      if (!text) return;                 // 빈 칸은 추가 안 함
+      items.push(text);
+      save();
+      input.value = "";
+      input.focus();
+    }
+
+    // 4) 삭제하기
+    function remove(i) {
+      items.splice(i, 1);
+      save();
+    }
+
+    // 5) localStorage에 저장하고 화면 다시 그리기
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify(items));
+      render();
+    }
+
+    document.getElementById("addBtn").onclick = add;
+    input.addEventListener("keydown", e => { if (e.key === "Enter") add(); });
+
+    render();   // 처음 열 때 한 번 그리기
+  </script>
+</body>
+</html>

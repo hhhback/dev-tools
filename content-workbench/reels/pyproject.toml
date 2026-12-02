@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools==75.8.2"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "content-reels"
+version = "0.1.0"
+description = "Portable, local showhost reels workflow for Content Workbench"
+requires-python = ">=3.11,<3.14"
+dependencies = ["Pillow==11.3.0", "numpy==2.2.6", "fonttools==4.55.8"]
+
+[project.scripts]
+content-reels = "content_reels.cli:main"
+
+[tool.setuptools]
+packages = ["content_reels"]

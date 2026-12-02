@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "source": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "reels": [
+    {
+      "no": "demo",
+      "style": "sample",
+      "title": "합성 영상 예제",
+      "fps": 30,
+      "width": 1080,
+      "height": 1920,
+      "frames": 60,
+      "audio": "speech",
+      "cuts": [
+        {
+          "start_frame": 0,
+          "end_frame": 30,
+          "frames": 30,
+          "target_start": 0,
+          "crop": [
+            0,
+            0,
+            1080,
+            1920
+          ]
+        },
+        {
+          "start_frame": 60,
+          "end_frame": 90,
+          "frames": 30,
+          "target_start": 1,
+          "crop": [
+            0,
+            0,
+            1080,
+            1920
+          ]
+        }
+      ],
+      "assets": {
+        "caption": {
+          "texts": [
+            {
+              "text": "합성 영상 예제",
+              "font": "pen-bold",
+              "size": 72,
+              "y": 1480,
+              "color": "#FFFFFF",
+              "outline_px": 3
+            }
+          ]
+        }
+      },
+      "layers": [
+        {
+          "asset": "caption",
+          "start_frame": 0,
+          "end_frame": 60
+        }
+      ],
+      "subtitles": [
+        {
+          "start": 0,
+          "end": 2,
+          "text": "합성 영상 예제"
+        }
+      ],
+      "accents": [
+        {
+          "start": 0.5,
+          "frames": 10,
+          "audio_start": 0.5,
+          "x": 540,
+          "y": 1580,
+          "sound": "tap",
+          "sfx_peak_dbfs": -24,
+          "kind": "check"
+        }
+      ],
+      "glints": [],
+      "cover": {
+        "source_frame": 0,
+        "crop": [
+          0,
+          0,
+          1080,
+          1642
+        ],
+        "type": {
+          "texts": [
+            {
+              "text": "합성 영상 예제",
+              "font": "pen-bold",
+              "size": 95,
+              "y": 1660,
+              "color": "#FFFFFF"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

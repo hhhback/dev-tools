@@ -1,0 +1,462 @@
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Autoskill 진단 인터뷰</title>
+
+<style>
+  /* Pretendard가 깔려 있으면 그것을, 없으면 Inter+Noto Sans KR로 같은 인상을 낸다 */
+  :root{
+    --font:Pretendard,"Pretendard Variable",Inter,"Noto Sans KR",-apple-system,
+           "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    --bg:#2D2D2D; --rail:#242424; --surface:#343434; --surface-2:#3C3C3C;
+    --line:#464646; --line-soft:#3A3A3A;
+    --ink:#F5F5F5; --ink-soft:#A9A9A9; --ink-faint:#7C7C7C;
+    --ok:#A8C4B0; --warn:#D6B78C; --no:#D49A96; --sweep:rgba(245,245,245,.09);
+    --r:14px; --r-sm:9px; --rail-w:248px;
+  }
+  :root[data-theme="light"]{
+    --bg:#F3F3F1; --rail:#EAEAE7; --surface:#FFF; --surface-2:#F6F6F4;
+    --line:#DDDDD8; --line-soft:#E6E6E2;
+    --ink:#1E1E1E; --ink-soft:#5C5C5C; --ink-faint:#8A8A8A;
+    --ok:#3E7553; --warn:#8A5F22; --no:#9B3B34; --sweep:rgba(0,0,0,.055);
+  }
+  @media (prefers-color-scheme: light){
+    :root:not([data-theme="dark"]){
+      --bg:#F3F3F1; --rail:#EAEAE7; --surface:#FFF; --surface-2:#F6F6F4;
+      --line:#DDDDD8; --line-soft:#E6E6E2;
+      --ink:#1E1E1E; --ink-soft:#5C5C5C; --ink-faint:#8A8A8A;
+      --ok:#3E7553; --warn:#8A5F22; --no:#9B3B34; --sweep:rgba(0,0,0,.055);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);
+       font-size:14px;line-height:1.62;word-break:keep-all;-webkit-font-smoothing:antialiased}
+  button,input,textarea{font:inherit;color:inherit}
+  .hidden{display:none!important}
+  ::selection{background:rgba(245,245,245,.18)}
+
+  /* ── 레일 ─────────────────────────────────────────── */
+  .shell{display:grid;grid-template-columns:var(--rail-w) 1fr;min-height:100vh}
+  .main{min-width:0}
+  .rail{background:var(--rail);border-right:1px solid var(--line-soft);
+        display:flex;flex-direction:column;gap:20px;padding:18px 14px;position:sticky;top:0;height:100vh}
+  .brand{display:flex;align-items:center;gap:9px;padding:4px 8px;cursor:pointer;border-radius:var(--r-sm)}
+  .brand:hover{background:var(--surface)}
+  .brand .mk{width:21px;height:21px;flex:none;color:var(--ink)}
+  .brand b{font-size:15.5px;font-weight:700;letter-spacing:-.02em}
+  .newbtn{width:100%;padding:10px 14px;border:1px solid var(--line);border-radius:999px;
+          background:var(--surface);color:var(--ink);font-size:13.5px;font-weight:600;cursor:pointer;
+          display:flex;align-items:center;justify-content:center;gap:7px;transition:background .15s}
+  .newbtn:hover{background:var(--surface-2)}
+  .rail-h{font-size:11px;letter-spacing:.07em;color:var(--ink-faint);padding:0 8px;margin:0 0 8px}
+  .navlist{display:flex;flex-direction:column;gap:1px}
+  .navlist a{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:var(--r-sm);
+             color:var(--ink-soft);font-size:13px;text-decoration:none}
+  .navlist a .dot{width:5px;height:5px;border-radius:50%;background:var(--line);flex:none;transition:background .3s}
+  .navlist a.on{color:var(--ink)}
+  .navlist a.on .dot{background:var(--ok)}
+  .rail-foot{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+  .tbtn{width:100%;padding:8px;border:1px solid var(--line);border-radius:var(--r-sm);
+        background:transparent;color:var(--ink-soft);font-size:12px;cursor:pointer}
+  .tbtn:hover{background:var(--surface)}
+  .rail-note{font-size:11.5px;color:var(--ink-faint);padding:0 8px;line-height:1.5}
+
+  /* 진행 */
+  .prog{padding:0 8px}
+  .prog .pct{font-size:11px;letter-spacing:.07em;color:var(--ink-faint)}
+  .ticks{display:flex;gap:3px;margin-top:7px}
+  .tick{flex:1;height:3px;border-radius:2px;background:var(--line);transition:background .35s}
+  .tick.on{background:var(--ink-soft)}
+  #stopNow{margin-top:10px;width:100%}
+
+  /* ── 시작 화면 ─────────────────────────────────────── */
+  .start{display:flex;align-items:center;justify-content:center;padding:40px 28px 56px;min-height:100vh}
+  .start-in{width:100%;max-width:720px;text-align:center}
+  /* <use>는 그림자 트리라 내부 path에 CSS가 닿지 않는다 — 요소 단위로만 움직인다 */
+  .bigmark{width:44px;height:44px;display:block;margin:0 auto 20px;color:var(--ink-soft);
+           animation:markin .7s ease both}
+  @keyframes markin{from{opacity:0;transform:translateY(-4px)}}
+  .start h1{margin:0 0 10px;font-size:32px;font-weight:700;letter-spacing:-.022em;line-height:1.34;text-wrap:balance}
+  .start .lede{margin:0 auto;max-width:460px;color:var(--ink-soft);font-size:14px;text-wrap:pretty}
+  .start .fine{margin:8px auto 0;max-width:540px;color:var(--ink-faint);font-size:12.5px}
+
+  /* 컴포저 — Xeona의 큰 둥근 입력창 */
+  .composer{margin:26px auto 0;max-width:640px;background:var(--surface);border:1px solid var(--line);
+            border-radius:var(--r);padding:14px 14px 10px;text-align:left;transition:border-color .18s}
+  .composer:focus-within{border-color:var(--ink-faint)}
+  .composer input{width:100%;border:0;background:transparent;outline:none;font-size:15px;padding:2px 2px 10px}
+  .composer input::placeholder{color:var(--ink-faint)}
+  .composer-foot{display:flex;align-items:center;gap:8px}
+  .composer-foot .hint{font-size:11.5px;color:var(--ink-faint);margin-right:auto}
+  .send{width:32px;height:32px;flex:none;border-radius:50%;border:0;cursor:pointer;
+        background:var(--ink);color:var(--bg);font-size:15px;line-height:1;display:grid;place-items:center;
+        transition:opacity .15s}
+  .send:hover{opacity:.86}
+  .send:disabled{opacity:.35;cursor:default}
+
+  /* 업무 타일 */
+  .tiles-h{margin:34px 0 12px;font-size:11.5px;letter-spacing:.06em;color:var(--ink-faint)}
+  .pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  .pcard{text-align:left;background:transparent;border:1px solid var(--line-soft);border-radius:var(--r-sm);
+         padding:13px 14px;cursor:pointer;display:flex;flex-direction:column;gap:5px;transition:background .15s,border-color .15s}
+  .pcard:hover{background:var(--surface);border-color:var(--line)}
+  .pcard .n{display:flex;align-items:baseline;gap:7px}
+  .pcard .n b{font-size:11px;font-weight:600;color:var(--ink-soft)}
+  .pcard .n>span{font-size:10.5px;color:var(--ink-faint)}
+  .pcard strong{font-size:13.5px;font-weight:600;line-height:1.4}
+  .pcard>span{font-size:11.5px;color:var(--ink-faint);line-height:1.5}
+  .trybar{margin-top:26px;padding-top:18px;border-top:1px solid var(--line-soft);
+          display:flex;align-items:center;gap:14px;text-align:left}
+  .trybar p{margin:0;flex:1;font-size:12.5px;color:var(--ink-faint);line-height:1.55}
+  .trybar button{flex:none;padding:9px 15px;border:1px solid var(--line);border-radius:999px;
+                 background:transparent;color:var(--ink-soft);font-size:12.5px;cursor:pointer}
+  .trybar button:hover{background:var(--surface);color:var(--ink)}
+  .trybar button:disabled{opacity:.5;cursor:default}
+
+  /* ── 인터뷰 ───────────────────────────────────────── */
+  /* 행을 minmax(0,1fr)로 잠가야 대화가 길어져도 그리드가 늘어나지 않는다 */
+  .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,520px);
+         grid-template-rows:minmax(0,1fr);height:100vh;overflow:hidden}
+  .talk{display:flex;flex-direction:column;min-width:0;min-height:0;padding:22px 26px 18px}
+  /* min-height:0이 없으면 스트림이 내용만큼 버텨서 아래 컴포저가 잘린다 */
+  .stream{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:16px;padding-right:6px}
+  .msg{display:flex;flex-direction:column;gap:5px;max-width:640px;animation:rise .32s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(5px)}}
+  .msg>.who{font-size:11px;color:var(--ink-faint);letter-spacing:.04em}
+  .msg .bubble{background:var(--surface);border:1px solid var(--line-soft);border-radius:var(--r);
+               padding:12px 15px;font-size:14.5px;line-height:1.65}
+  .msg.me{align-self:flex-end;align-items:flex-end}
+  .msg.me .bubble{background:var(--ink);color:var(--bg);border-color:transparent}
+  .msg.sys .bubble{background:transparent;border-style:dashed;color:var(--ink-soft)}
+  .dots i{display:inline-block;width:5px;height:5px;margin-right:4px;border-radius:50%;
+          background:var(--ink-faint);animation:blink 1.3s infinite}
+  .dots i:nth-child(2){animation-delay:.18s}.dots i:nth-child(3){animation-delay:.36s}
+  @keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 10px}
+  .chip{padding:7px 13px;border:1px solid var(--line);border-radius:999px;background:transparent;
+        color:var(--ink-soft);font-size:12.5px;cursor:pointer;transition:background .15s}
+  .chip:hover{background:var(--surface);color:var(--ink)}
+  .chip.trap{border-style:dashed;color:var(--warn)}
+  form.composer{margin:0;max-width:none}
+  form.composer input{padding-bottom:10px}
+
+  /* ── 진단서 ───────────────────────────────────────── */
+  .chart-wrap{border-left:1px solid var(--line-soft);background:var(--rail);
+              overflow-y:auto;padding:22px 24px 30px}
+  .banner{margin-bottom:14px;padding:10px 13px;border:1px dashed var(--line);border-radius:var(--r-sm);
+          font-size:12.5px;color:var(--ink-soft)}
+  .docbar{height:2px;margin:12px 0 0;background:var(--line-soft);border-radius:2px;overflow:hidden}
+  .docbar span{display:block;height:100%;width:0;border-radius:2px;background:var(--ink-soft);
+               transition:width .75s cubic-bezier(.3,.85,.3,1),background .5s}
+  .docbar span.full{background:var(--ok)}
+
+  /* ── 한눈에 ── 글로 읽지 않고 훑어서 파악하는 자리 */
+  .glance{display:none;grid-template-columns:repeat(3,1fr);gap:1px;margin:16px 0 0;
+          background:var(--line-soft);border:1px solid var(--line-soft);border-radius:10px;overflow:hidden}
+  .glance.on{display:grid;animation:rise .45s ease both}
+  .glance i{background:var(--rail);padding:11px 12px;font-style:normal;display:block}
+  .glance b{display:block;font-size:19px;font-weight:600;letter-spacing:-.02em;line-height:1.25}
+  .glance s{display:block;text-decoration:none;font-size:10.5px;color:var(--ink-faint);margin-top:3px}
+  .glance i.hi b{color:var(--ok)}
+  /* 위에 큰 글씨로 세워 놨으면 아래에 또 적지 않는다 */
+  .glance.on ~ .sec .slot.dup{display:none}
+
+  /* 입력 모양 표 — 머리글이 읽혀야 표가 표 노릇을 한다 */
+  .shape{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:9px;
+         border:1px solid var(--line-soft);border-radius:8px;overflow:hidden}
+  .shape th{text-align:left;padding:7px 10px;background:var(--surface);
+            color:var(--ink-soft);font-weight:500;font-size:11px;letter-spacing:.03em;
+            border-bottom:1px solid var(--line)}
+  .shape td{padding:7px 10px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+  .shape tr:last-child td{border-bottom:0}
+  .shape td:first-child{color:var(--ink-faint);white-space:nowrap;width:34%}
+
+  /* 입력 → 처리 → 산출물 흐름 한 줄 */
+  .flow{display:none;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 0;
+        padding:11px 13px;border:1px solid var(--line-soft);border-radius:10px;font-size:12.5px}
+  .flow.on{display:flex;animation:rise .45s ease both}
+  .flow em{font-style:normal;color:var(--ink-faint);font-size:11px}
+  .flow u{text-decoration:none;font-weight:600}
+  .flow .ar{color:var(--line);flex:none}
+  .flow .stop{margin-left:auto;padding:3px 8px;border:1px dashed var(--warn);border-radius:999px;
+              color:var(--warn);font-size:11px;white-space:nowrap}
+
+  /* ── 단계를 타임라인으로 ── 순서와 경계가 글보다 먼저 보인다 */
+  #f-steps ol{list-style:none;margin:0;padding:0;position:relative}
+  #f-steps li{position:relative;padding:0 0 13px 26px;font-size:13.5px;line-height:1.5}
+  #f-steps li::before{content:'';position:absolute;left:5px;top:7px;width:7px;height:7px;
+                      border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--rail)}
+  #f-steps li::after{content:'';position:absolute;left:8px;top:14px;bottom:-1px;width:1px;background:var(--line)}
+  #f-steps li:last-child{padding-bottom:0}
+  #f-steps li:last-child::after{display:none}
+  #f-steps li.human::before{background:var(--warn)}
+  #f-steps li.human{color:var(--ink-soft)}
+  #f-steps .cut{list-style:none;margin:2px 0 11px;padding:0 0 0 26px;position:relative;
+                font-size:11px;color:var(--warn);letter-spacing:.02em}
+  #f-steps .cut::before{content:'';position:absolute;left:8px;top:-4px;bottom:auto;height:12px;
+                        width:1px;background:none;border-left:1px dashed var(--warn)}
+
+  /* 자기검증은 체크 카드로 */
+  #f-check ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+  #f-check li{position:relative;padding:8px 11px 8px 30px;border:1px solid var(--line-soft);
+              border-radius:8px;font-size:12.5px;line-height:1.5}
+  #f-check li::before{content:'✓';position:absolute;left:10px;top:7px;font-size:11px;color:var(--ok)}
+  .chart-head{display:flex;align-items:flex-start;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--line-soft)}
+  .chart-head h1{margin:0;font-size:17px;font-weight:700;letter-spacing:-.015em}
+  .chart-head p{margin:4px 0 0;font-size:11.5px;color:var(--ink-faint);line-height:1.5}
+  .stamp{flex:none;font-size:10px;letter-spacing:.1em;padding:4px 8px;border-radius:5px;
+         border:1px solid var(--line);color:var(--ink-faint)}
+  .stamp.done{border-color:var(--ok);color:var(--ok);animation:press .55s cubic-bezier(.2,1.5,.4,1) both}
+  @keyframes press{0%{transform:scale(1.7) rotate(-9deg);opacity:0}
+                   55%{transform:scale(.93) rotate(2deg);opacity:1}}
+  /* 아직 안 채운 칸은 흐리게 — 문서가 채워지는 게 눈에 보이게 한다 */
+  .sec{position:relative;padding:16px 0;border-bottom:1px solid var(--line-soft);
+       opacity:.5;transition:opacity .55s ease}
+  .sec.done,.sec.asking{opacity:1}
+  /* 지금 묻고 있는 칸에 세로 획을 세워 답이 어디로 갈지 미리 보여준다 */
+  .sec::before{content:'';position:absolute;left:-14px;top:14px;bottom:14px;width:2px;
+               border-radius:2px;background:transparent;transition:background .4s}
+  .sec.asking::before{background:var(--ink-faint);animation:beat 1.9s ease-in-out infinite}
+  @keyframes beat{50%{background:var(--ink)}}
+  /* 값이 들어올 때 한 번 훑고 지나가는 빛 — 배경을 깜빡이는 것보다 조용하다.
+     background-position만 움직이므로 overflow:hidden이 필요 없다(세로 획을 안 자른다) */
+  .sec.filling::after{content:'';position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(100deg,transparent 35%,var(--sweep) 50%,transparent 65%);
+    background-size:260% 100%;animation:sweep .95s ease}
+  @keyframes sweep{from{background-position:120% 0}to{background-position:-60% 0}}
+  .sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:9px}
+  .sec-h h2{margin:0;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--ink-soft)}
+  .src{font-size:10.5px;letter-spacing:.04em;color:var(--line)}
+  .src.set{color:var(--ink-faint)}
+  .slot{display:grid;grid-template-columns:76px 1fr;gap:10px;padding:3px 0;align-items:baseline}
+  .slot dt{font-size:12px;color:var(--ink-faint)}
+  .slot dd{margin:0;font-size:13.5px}
+  .empty{display:inline-block;width:58px;height:1px;background:var(--line);vertical-align:middle;
+          transition:width .4s,height .4s}
+  .sec.asking .empty{width:104px;height:9px;border-radius:3px;
+    background:linear-gradient(90deg,var(--line-soft),var(--surface-2),var(--line-soft));
+    background-size:200% 100%;animation:shim 1.7s linear infinite}
+  @keyframes shim{to{background-position:-200% 0}}
+  .val{animation:ink .5s cubic-bezier(.2,.7,.3,1) both}
+  @keyframes ink{from{opacity:0;transform:translateY(4px);filter:blur(3px)}}
+  /* 단계·검증은 한 줄씩 써 내려가는 것처럼 계단식으로 */
+  #f-steps li,#f-check li{animation:ink .45s cubic-bezier(.2,.7,.3,1) both}
+  #f-steps li:nth-child(2),#f-check li:nth-child(2){animation-delay:.07s}
+  #f-steps li:nth-child(3),#f-check li:nth-child(3){animation-delay:.14s}
+  #f-steps li:nth-child(4),#f-check li:nth-child(4){animation-delay:.21s}
+  #f-steps li:nth-child(5),#f-check li:nth-child(5){animation-delay:.28s}
+  #f-steps li:nth-child(6),#f-check li:nth-child(6){animation-delay:.35s}
+  #f-steps li:nth-child(n+7),#f-check li:nth-child(n+7){animation-delay:.42s}
+  .note{font-size:12.5px;color:var(--ink-soft);line-height:1.55}
+  .note b{color:var(--warn);font-weight:600}
+  .kind{display:inline-block;font-size:10.5px;letter-spacing:.04em;padding:3px 7px;border-radius:5px;
+        border:1px solid var(--line);color:var(--ink-soft);margin-left:6px}
+  .kind.ok{border-color:var(--ok);color:var(--ok)}
+  .kind.part{border-color:var(--warn);color:var(--warn)}
+  .kind.no{border-color:var(--no);color:var(--no)}
+  #f-steps .who{display:inline-block;font-size:9.5px;font-weight:600;letter-spacing:.04em;
+                padding:2px 5px;border-radius:4px;margin-right:7px}
+  #f-steps .who.ai{border:1px solid var(--ok);color:var(--ok)}
+  #f-steps .who.hu{border:1px solid var(--warn);color:var(--warn)}
+  li.human{color:var(--ink-soft)}
+  table{border-collapse:collapse}
+
+  /* ── 완성 ─────────────────────────────────────────── */
+  .cta{display:none;margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:var(--r);
+       background:var(--surface);flex-direction:column;gap:11px}
+  .cta.show{display:flex;animation:rise .4s ease both}
+  .cta h3{margin:0;font-size:14px;font-weight:600}
+  .cta>div>p{margin:5px 0 0;font-size:12.5px;color:var(--ink-soft);line-height:1.6}
+  .cta .row{display:flex;gap:8px;flex-wrap:wrap}
+  .cta button{padding:10px 16px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);
+              font-size:13px;font-weight:600;cursor:pointer}
+  .cta button:hover{opacity:.88}
+  .cta button.ghost{background:transparent;color:var(--ink-soft);border:1px solid var(--line);font-weight:500}
+  .cta button.ghost:hover{background:var(--surface-2);color:var(--ink)}
+  .cta button:disabled{opacity:.5;cursor:default}
+  .howto{list-style:none;margin:0;padding:0;counter-reset:h;display:flex;flex-direction:column;gap:9px}
+  .howto li{counter-increment:h;position:relative;padding-left:29px}
+  .howto li::before{content:counter(h);position:absolute;left:0;top:0;width:20px;height:20px;
+    border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;
+    font-size:11px;color:var(--ink-faint)}
+  .howto b{display:block;font-size:13px;font-weight:600;line-height:1.5}
+  .howto span{display:block;font-size:12px;color:var(--ink-faint);line-height:1.55;margin-top:1px}
+  .howto code,.note code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
+    padding:1px 4px;border-radius:4px;background:var(--bg);color:var(--ink-soft)}
+
+  /* ── 반응형 ───────────────────────────────────────── */
+  @media (max-width:1100px){
+    .shell{grid-template-columns:1fr}
+    .rail{position:static;height:auto;flex-direction:row;align-items:center;gap:14px;
+          border-right:0;border-bottom:1px solid var(--line-soft);padding:10px 16px;flex-wrap:wrap}
+    .newbtn{width:auto;padding:8px 14px}
+    .rail .navlist,.rail-note{display:none}
+    .rail-h{display:none}
+    .rail-foot{margin-top:0;flex-direction:row;align-items:center;gap:8px}
+    .tbtn{width:auto;padding:7px 11px}
+    .prog{flex:1;min-width:140px;padding:0}
+    #stopNow{margin-top:6px;width:auto}
+    .start,.split{min-height:calc(100vh - 56px);height:auto}
+    .split{grid-template-columns:1fr;grid-template-rows:auto;height:auto;overflow:visible}
+    .talk{height:auto;padding:18px 16px}
+    .stream{max-height:none}
+    .chart-wrap{border-left:0;border-top:1px solid var(--line-soft);padding:18px 16px 28px}
+  }
+  @media (max-width:620px){
+    .start h1{font-size:25px}
+    .pgrid{grid-template-columns:1fr}
+    .trybar{flex-direction:column;align-items:stretch}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+
+<!-- Autoskill 마크 — 흩어진 반복 작업(왼쪽 세 갈래)이 이름 하나(오른쪽 점)로 모인다 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <!-- 곡선은 작게 줄이면 뭉갠다 — 직선 4획으로만 그린다.
+       끝의 점은 별도 원이 아니라 획의 둥근 캡이다(작아져도 사라지지 않는다). -->
+  <g id="as-mark" fill="none" stroke="currentColor" stroke-width="2.4"
+     stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3.2 4.8H8l5.4 7.2"/>
+    <path d="M3.2 12h10.2"/>
+    <path d="M3.2 19.2H8l5.4-7.2"/>
+    <path d="M13.4 12h7"/>
+  </g>
+</defs></svg>
+
+<div class="shell">
+
+<aside class="rail">
+  <div class="brand" id="home" role="button" tabindex="0">
+    <svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><use href="#as-mark"/></svg>
+    <b>Autoskill</b>
+  </div>
+  <button class="newbtn" type="button" id="newChat">＋ 새 진단</button>
+
+  <div class="prog hidden" id="prog">
+    <span class="pct" id="pct">0 / 9</span>
+    <span class="ticks" id="ticks"></span>
+    <button type="button" id="stopNow" class="tbtn hidden">여기까지로 받기</button>
+  </div>
+
+  <div>
+    <p class="rail-h">진단서</p>
+    <nav class="navlist" id="navlist">
+      <a href="#s-overview" data-sec="overview"><span class="dot"></span>업무 개요</a>
+      <a href="#s-input"    data-sec="input"><span class="dot"></span>입력</a>
+      <a href="#s-steps"    data-sec="steps"><span class="dot"></span>단계</a>
+      <a href="#s-output"   data-sec="output"><span class="dot"></span>산출물</a>
+      <a href="#s-check"    data-sec="check"><span class="dot"></span>자기검증</a>
+      <a href="#s-care"     data-sec="care"><span class="dot"></span>주의</a>
+    </nav>
+  </div>
+
+  <div class="rail-foot">
+    <p class="rail-note">실제 회사 자료는 넣지 마세요.<br>모양만 알면 충분합니다.</p>
+    <button class="tbtn" id="theme" type="button">테마 바꾸기</button>
+  </div>
+</aside>
+
+<main class="main"><p>공개 화면 시안입니다. 인터뷰·입력·다운로드 기능은 비활성화되어 있습니다.</p>
+
+  <!-- ── 시작 ── -->
+  <section class="start" id="screen-start">
+    <div class="start-in">
+      <svg class="bigmark" viewBox="0 0 24 24" aria-hidden="true"><use href="#as-mark"/></svg>
+      <h1>어떤 일을 대신 시킬까요?</h1>
+      <p class="lede">반복하는 업무를 말로 설명하면 진단서가 채워지고, 그대로 내 컴퓨터에서 도는 자동화 스킬이 됩니다.</p>
+
+      <div class="composer">
+        <input id="ownq" placeholder="예: 매주 부서별 일정 취합해서 공유하는 일" autocomplete="off" aria-label="업무 설명">
+        <div class="composer-foot">
+          <span class="hint">9개 질문이면 끝납니다</span>
+          <button class="send" id="ownGo" type="button" aria-label="시작">↑</button>
+        </div>
+      </div>
+      <p class="fine">입력한 내용은 서버에 저장되지 않습니다. 실제 파일·고객정보·실제 수치는 넣지 마세요.</p>
+
+      <p class="tiles-h">가상 업무 예시</p>
+      <div class="pgrid" id="pgrid"></div>
+
+    </div>
+  </section>
+
+  <!-- ── 인터뷰 ── -->
+  <div class="split hidden" id="screen-chat">
+    <section class="talk" aria-label="인터뷰 대화">
+      <div class="stream" id="stream"></div>
+      <div class="chips" id="chips"></div>
+      <form class="composer" id="form">
+        <input id="input" placeholder="답을 적어주세요…" autocomplete="off" aria-label="답변 입력">
+        <div class="composer-foot">
+          <span class="hint">모르면 "잘 모르겠어요"라고 답해도 됩니다</span>
+          <button class="send" type="submit" id="sendBtn" aria-label="보내기">↑</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="chart-wrap" aria-label="업무 진단서">
+      <div class="banner hidden" id="banner"></div>
+      <article class="chart">
+        <div class="chart-head">
+          <div><h1 id="title">제목 없는 진단서</h1>
+            <p>말로 설명하면 이 문서가 채워집니다. 완성되면 그대로 스킬이 됩니다.</p></div>
+          <span class="stamp" id="stamp">DRAFT</span>
+        </div>
+        <div class="docbar" aria-hidden="true"><span id="docbar"></span></div>
+        <div class="glance" id="glance"></div>
+        <div class="flow" id="flow"></div>
+        <div class="sec" id="s-overview">
+          <div class="sec-h"><h2>업무 개요</h2><span class="src" id="src-overview">원천 —</span></div>
+          <dl style="margin:0">
+            <div class="slot"><dt>업무</dt><dd id="f-name"><span class="empty"></span></dd></div>
+            <div class="slot dup"><dt>빈도</dt><dd id="f-freq"><span class="empty"></span></dd></div>
+            <div class="slot dup"><dt>1회 소요</dt><dd id="f-time"><span class="empty"></span></dd></div>
+            <div class="slot"><dt>자동화 적합성</dt><dd id="f-fit"><span class="empty"></span></dd></div>
+          </dl>
+        </div>
+        <div class="sec" id="s-input">
+          <div class="sec-h"><h2>입력</h2><span class="src" id="src-input">원천 —</span></div>
+          <div id="f-input"><span class="empty"></span></div>
+        </div>
+        <div class="sec" id="s-steps">
+          <div class="sec-h"><h2>단계</h2><span class="src" id="src-steps">원천 —</span></div>
+          <div id="f-steps"><span class="empty"></span></div>
+        </div>
+        <div class="sec" id="s-output">
+          <div class="sec-h"><h2>산출물</h2><span class="src" id="src-output">원천 —</span></div>
+          <div id="f-output"><span class="empty"></span></div>
+        </div>
+        <div class="sec" id="s-check">
+          <div class="sec-h"><h2>자기검증</h2><span class="src" id="src-check">원천 —</span></div>
+          <div id="f-check"><span class="empty"></span></div>
+        </div>
+        <div class="sec" id="s-care">
+          <div class="sec-h"><h2>주의</h2><span class="src" id="src-care">원천 —</span></div>
+          <div id="f-care"><span class="empty"></span></div>
+        </div>
+      </article>
+
+      <div class="cta" id="cta">
+        <div>
+          <h3>진단서 완성. 여기까지 무료입니다.</h3>
+          <p>파일을 받아 내 컴퓨터에 두면, 가짜 데이터로 두 번 검증한 뒤 바로 쓸 수 있습니다. 실제 업무 파일은 이 화면에 올라오지 않았습니다.</p>
+        </div>
+        <div class="row">
+          <button type="button" id="dlSkill">스킬 받기 (.zip)</button>
+          <button type="button" class="ghost" id="dlChart">진단서만 받기 (.md)</button>
+        </div>
+        <p class="note" id="dlNote" style="margin:0"></p>
+        <ol class="howto" id="howto">
+          <li><b>받은 zip 경로를 Claude Code에 건넵니다</b><span>Claude Code를 열고 이 한 문장이면 됩니다 — <code id="ctaLine"></code>. 푸는 것도 설치도 Claude가 합니다</span></li>
+          <li><b>계획서를 먼저 읽습니다</b><span>무엇이 위험하고 무엇을 가정했는지 적혀 있습니다. “계획서 보여줘”라고 하면 스킬이 열어 보여줍니다. ⚠️ 표시부터 보세요</span></li>
+          <li><b>새 대화를 엽니다</b><span>설치한 그 대화에서는 아직 안 보일 수 있습니다. 새 대화는 어느 폴더에서 열어도 됩니다</span></li>
+          <li><b>가짜 데이터로 확인하고, 내 자료로</b><span>“이 스킬 검증해줘” 한마디면 두 번 돌려 확인합니다. 통과하면 진짜 파일이 있는 폴더를 말해주면 끝</span></li>
+        </ol>
+        <p class="note"><strong>이전에 받아 둔 zip이 있다면</strong> — 그 안에는 <code>install.md</code>가 없습니다. 그 zip은 이렇게 말해 주세요 — <code id="ctaOldLine"></code></p>
+      </div>
+    </section>
+  </div>
+
+</main>
+</div>
+
+

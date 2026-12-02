@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>피타고라스 정리 - 수업자료</title>
+<style>
+  :root { --ink:#1f2933; --muted:#5f6c7b; --paper:#fbfaf6; --card:#fff; --line:#dcd8cc; --c1:#d9480f; --c2:#1c7ed6; --accent:#2b8a3e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); line-height:1.65;
+    font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif; }
+  .sheet { max-width:980px; margin:0 auto; padding:28px 16px 48px; }
+  .back { font-size:14px; color:var(--c2); text-decoration:none; }
+  header { border-bottom:3px solid var(--ink); padding-bottom:14px; margin-bottom:20px; }
+  .meta { color:var(--muted); font-size:14px; margin:0 0 4px; }
+  h1 { margin:0 0 12px; font-size:28px; letter-spacing:-0.02em; }
+  .goal { background:var(--card); border:1px solid var(--line); border-left:6px solid var(--accent); padding:10px 14px; border-radius:6px; font-size:16px; }
+  .goal b { color:var(--accent); margin-right:6px; }
+  h2 { font-size:19px; margin:0 0 10px; }
+  h2 .no { display:inline-block; width:26px; height:26px; line-height:26px; text-align:center; background:var(--ink); color:#fff; border-radius:50%; font-size:14px; margin-right:8px; }
+  section { margin-bottom:22px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  .card + .card { margin-top:14px; }
+  .explore { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start; }
+  @media (max-width:760px) { .explore, .concepts { grid-template-columns:1fr !important; } }
+  svg { width:100%; height:auto; display:block; background:#fff; border:1px solid var(--line); border-radius:8px; }
+  .eq { font-size:24px; font-weight:700; text-align:center; margin:4px 0 12px; font-variant-numeric:tabular-nums; }
+  .c1 { color:var(--c1); } .c2 { color:var(--c2); } .b { font-weight:700; }
+  .ctrl { margin-bottom:10px; }
+  .ctrl label { display:flex; justify-content:space-between; font-weight:600; }
+  .ctrl input[type=range], .ctrl select { width:100%; }
+  .ctrl input[type=number], .ctrl select { font:inherit; padding:3px 6px; }
+  .row { display:flex; gap:10px; align-items:center; margin-bottom:10px; flex-wrap:wrap; }
+  .row input[type=number] { width:80px; font:inherit; padding:3px 6px; }
+  .readout { font-size:15px; background:var(--paper); border-radius:8px; padding:10px 12px; }
+  .readout p { margin:2px 0; }
+  .tasks { margin:12px 0 0; padding-left:20px; font-size:15px; }
+  .concepts { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .concepts .card + .card { margin-top:0; }
+  .concept { border-top:5px solid; }
+  .concept.c1 { border-top-color:var(--c1); color:inherit; } .concept.c2 { border-top-color:var(--c2); color:inherit; }
+  .concept h3 { margin:0 0 6px; font-size:17px; }
+  .concept.c1 h3 { color:var(--c1); } .concept.c2 h3 { color:var(--c2); }
+  .formula { background:var(--paper); border-radius:6px; padding:8px 12px; margin:8px 0; text-align:center; font-size:17px; }
+  .concept ul { margin:6px 0 0; padding-left:18px; font-size:15px; }
+  .quiz { margin:0; padding:0; list-style:none; counter-reset:q; }
+  .quiz li { counter-increment:q; padding:10px 0; border-bottom:1px dashed var(--line); }
+  .quiz li:last-child { border-bottom:0; }
+  .quiz li::before { content:counter(q) "."; font-weight:700; margin-right:6px; }
+  details { display:inline-block; vertical-align:top; margin-left:4px; }
+  summary { cursor:pointer; color:var(--c2); font-size:14px; }
+  details p { margin:4px 0 0; padding:6px 10px; background:#edf6ff; border-radius:6px; font-size:14px; }
+  .blank { display:inline-block; min-width:90px; border-bottom:2px solid var(--ink); text-align:center; color:transparent; }
+  .blank.show { color:var(--accent); font-weight:700; }
+  button { font:inherit; font-size:14px; padding:4px 12px; border:1px solid var(--ink); background:#fff; border-radius:6px; cursor:pointer; }
+  .summary-box p { margin:6px 0; font-size:16px; }
+  .ov { text-decoration:overline; }
+  table.dice { border-collapse:collapse; width:100%; text-align:center; }
+  table.dice td, table.dice th { border:1px solid var(--line); padding:6px 0; font-size:14px; }
+  table.dice td.hit { background:#ffe3d3; color:var(--c1); font-weight:700; }
+  .hub { display:grid; gap:12px; }
+  .hub a { display:block; color:inherit; text-decoration:none; }
+  .hub .card { transition:border-color .15s; } .hub a:hover .card { border-color:var(--c2); }
+  .hub .tag { font-size:13px; color:var(--muted); } .hub h3 { margin:2px 0 4px; font-size:19px; }
+  .hub p { margin:2px 0; font-size:15px; } .hub .q { color:var(--accent); font-weight:600; }
+  @media print { body { background:#fff; } .sheet { padding:0; max-width:none; } input, select, button, details, .back { display:none; } .blank { color:transparent !important; } }
+</style>
+<link rel="stylesheet" href="../textbook-theme.css">
+</head>
+<body>
+<main class="sheet" data-unit="6">
+<a class="back" href="../index.html">← 전체 단원</a>
+
+<header data-unit="6">
+  <p class="meta">중학교 2학년 수학 · 2학기 ⑥ 피타고라스 정리</p>
+  <h1>피타고라스 정리</h1>
+  <div class="goal"><b>학습목표</b>직각삼각형에서 세 변의 길이 사이의 관계(피타고라스 정리)를 설명하고, 이를 이용해 변의 길이를 구할 수 있다.</div>
+</header>
+
+<section>
+  <h2><span class="no">1</span>직접 움직여 보며 탐구하기</h2>
+  <div class="card explore">
+    <svg id="py" viewBox="0 0 480 420" role="img" aria-label="직각삼각형과 세 변 위의 정사각형"></svg>
+    <div>
+      <div class="eq" id="eq"></div>
+      <div class="ctrl"><label for="a">가로 a <span class="c1" id="aVal"></span></label>
+        <input id="a" type="range" min="1" max="8" step="1" value="3"></div>
+      <div class="ctrl"><label for="b">세로 b <span class="c2" id="bVal"></span></label>
+        <input id="b" type="range" min="1" max="8" step="1" value="4"></div>
+      <div class="readout" id="out"></div>
+      <ol class="tasks">
+        <li>a² + b²와 c²를 비교해 보세요. 항상 같은가요?</li>
+        <li>c가 자연수가 되는 (a, b)를 찾아 보세요. (예: 3, 4 / 6, 8)</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="no">2</span>개념 정리</h2>
+  <div class="concepts">
+    <div class="card concept c1">
+      <h3>피타고라스 정리</h3>
+      <div class="formula">직각삼각형에서 a² + b² = c² (c는 빗변)</div>
+      <ul>
+        <li>직각을 낀 두 변의 제곱의 합은 <b>빗변의 제곱</b>과 같습니다.</li>
+        <li>두 변을 알면 나머지 한 변을 c = √(a² + b²) 등으로 구할 수 있습니다.</li>
+        <li>그림처럼 두 작은 정사각형의 넓이의 합 = 가장 큰 정사각형의 넓이입니다.</li>
+      </ul>
+    </div>
+    <div class="card concept c2">
+      <h3>정리의 활용</h3>
+      <div class="formula">세 변이 a² + b² = c² 를 만족하면 직각삼각형</div>
+      <ul>
+        <li>역도 성립: 가장 긴 변의 제곱이 나머지 두 변의 제곱의 합과 같으면 직각삼각형입니다.</li>
+        <li>정사각형의 대각선 = 한 변 × √2</li>
+        <li>자주 쓰는 세 수: (3, 4, 5), (5, 12, 13), (8, 15, 17)</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="no">3</span>확인 문제</h2>
+  <div class="card">
+    <ol class="quiz">
+      <li>직각을 낀 두 변이 6, 8인 직각삼각형의 빗변의 길이는?
+        <details><summary>정답 보기</summary><p>c² = 36 + 64 = 100, c = 10</p></details></li>
+      <li>빗변이 13, 한 변이 5인 직각삼각형의 나머지 한 변의 길이는?
+        <details><summary>정답 보기</summary><p>b² = 169 − 25 = 144, b = 12</p></details></li>
+      <li>세 변이 4, 5, 6인 삼각형은 직각삼각형인가?
+        <details><summary>정답 보기</summary><p>4² + 5² = 41 이고 6² = 36 이므로 같지 않아 직각삼각형이 아닙니다.</p></details></li>
+      <li>한 변의 길이가 4인 정사각형의 대각선의 길이는?
+        <details><summary>정답 보기</summary><p>4² + 4² = 32 이므로 √32 = 4√2</p></details></li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <h2><span class="no">4</span>오늘의 정리</h2>
+  <div class="card summary-box">
+    <p>직각삼각형에서 직각을 낀 두 변을 a, b, 빗변을 c라 하면 <span class="blank" data-k>a² + b² = c²</span> 입니다.</p>
+    <p>세 변의 길이가 이 식을 만족하면 그 삼각형은 <span class="blank" data-k>직각삼각형</span>입니다.</p>
+    <button id="reveal" type="button">빈칸 확인하기</button>
+  </div>
+</section>
+
+</main>
+
+<script>
+  const NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, text) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  const fmt = n => String(n).replace("-", "−");
+  document.getElementById("reveal").addEventListener("click", () => {
+    document.querySelectorAll("[data-k]").forEach(e => e.classList.toggle("show"));
+  });
+
+const py = document.getElementById("py");
+const aIn = document.getElementById("a"), bIn = document.getElementById("b");
+const u = 14, P = [170, 270];
+
+function poly(pts, fill, stroke) {
+  py.append(el("polygon", { points: pts.map(p => p.join(",")).join(" "), fill, stroke, "stroke-width": 2 }));
+}
+function center(pts) {
+  return [pts.reduce((s, p) => s + p[0], 0) / 4, pts.reduce((s, p) => s + p[1], 0) / 4];
+}
+function label(pts, text, color) {
+  const c = center(pts);
+  py.append(el("text", { x: c[0], y: c[1] + 5, "text-anchor": "middle", "font-size": 14, "font-weight": 700, fill: color }, text));
+}
+
+function render() {
+  const a = parseInt(aIn.value), b = parseInt(bIn.value);
+  const c2 = a * a + b * b, c = Math.sqrt(c2);
+  const A = [P[0] + a * u, P[1]], B = [P[0], P[1] - b * u];
+  const sqA = [P, A, [A[0], A[1] + a * u], [P[0], P[1] + a * u]];
+  const sqB = [P, B, [B[0] - b * u, B[1]], [P[0] - b * u, P[1]]];
+  const n = [b * u, -a * u];
+  const sqC = [A, B, [B[0] + n[0], B[1] + n[1]], [A[0] + n[0], A[1] + n[1]]];
+
+  py.replaceChildren();
+  poly(sqA, "#fff4ec", "#d9480f"); label(sqA, `a² = ${a * a}`, "#d9480f");
+  poly(sqB, "#edf6ff", "#1c7ed6"); label(sqB, `b² = ${b * b}`, "#1c7ed6");
+  poly(sqC, "#ebfbee", "#2b8a3e"); label(sqC, `c² = ${c2}`, "#2b8a3e");
+  poly([P, A, B, P], "#fff", "#1f2933");
+  py.append(el("rect", { x: P[0], y: P[1] - 10, width: 10, height: 10, fill: "none", stroke: "#1f2933" }));
+
+  document.getElementById("aVal").textContent = a;
+  document.getElementById("bVal").textContent = b;
+  document.getElementById("eq").innerHTML = `<span class="c1">${a}²</span> + <span class="c2">${b}²</span> = ${c2}`;
+  const cTxt = Number.isInteger(c) ? `${c}` : `√${c2} ≈ ${c.toFixed(2)}`;
+  document.getElementById("out").innerHTML =
+    `<p>a² + b² = ${a * a} + ${b * b} = <b>${c2}</b> = c²</p>
+     <p>빗변 c = <b class="c1">${cTxt}</b>${Number.isInteger(c) ? " — 세 변이 모두 자연수! (" + a + ", " + b + ", " + c + ")" : ""}</p>`;
+}
+aIn.addEventListener("input", render);
+bIn.addEventListener("input", render);
+render();
+</script>
+</body>
+</html>

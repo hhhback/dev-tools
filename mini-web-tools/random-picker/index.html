@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>랜덤 추첨기 · Random Name Picker</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="card">
+      <h1 class="title">🎲 랜덤 추첨기</h1>
+      <p class="subtitle">이름을 입력하고 <strong>추첨</strong>을 누르면 한 명이 뽑혀요.</p>
+
+      <label class="field-label" for="names-input">참가자 이름 (한 줄에 한 명)</label>
+      <textarea
+        id="names-input"
+        class="names-input"
+        rows="5"
+        placeholder="예시:&#10;김민수&#10;이서연&#10;박지훈"
+      ></textarea>
+
+      <div class="controls">
+        <span id="count" class="count" aria-live="polite">0명</span>
+        <button id="pick-btn" class="pick-btn" type="button">🎯 추첨!</button>
+      </div>
+
+      <p id="hint" class="hint"></p>
+
+      <ul id="names-list" class="names-list" aria-label="참가자 목록"></ul>
+
+      <div id="result" class="result" role="status" aria-live="polite"></div>
+    </main>
+
+    <!-- Classic scripts (no ES modules) so the page runs by opening index.html directly. -->
+    <!-- picker.js (pure logic) must load before app.js (uses it). -->
+    <script src="picker.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

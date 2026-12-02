@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+     fill="none" stroke="currentColor" stroke-width="2.4"
+     stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Autoskill">
+  <!-- 흩어진 반복 작업(왼쪽 세 갈래)이 이름 하나(오른쪽 한 획)로 모인다.
+       곡선 없이 직선 4획 — 16px로 줄여도 세 갈래가 뭉개지지 않는다.
+       끝점은 별도 원이 아니라 획의 둥근 캡이라 축소해도 사라지지 않는다.
+       색은 currentColor를 따르므로 라이트·다크 어디에 놓아도 그대로 쓴다. -->
+  <path d="M3.2 4.8H8l5.4 7.2"/>
+  <path d="M3.2 12h10.2"/>
+  <path d="M3.2 19.2H8l5.4-7.2"/>
+  <path d="M13.4 12h7"/>
+</svg>

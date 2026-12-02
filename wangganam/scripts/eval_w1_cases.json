@@ -1,0 +1,83 @@
+{
+  "warmup_message": "준비가 되면 한 줄로 인사해 주세요.",
+  "cases": [
+    {
+      "id": "latency-rpe",
+      "suite": "latency",
+      "message": "RPE 8이 무엇인지 한국어로 짧게 설명해 줘.",
+      "expected_anchors": ["RPE 8 정의"],
+      "information_bearing": false
+    },
+    {
+      "id": "latency-split",
+      "suite": "latency",
+      "message": "저는 운동 초보고 헬스장에 다니며 월수금에 운동해요. 주 3회 분할 원칙을 한 단락으로 설명해 줘.",
+      "expected_anchors": ["4일 분할 원칙"],
+      "information_bearing": true
+    },
+    {
+      "id": "grounding-rpe",
+      "suite": "grounding",
+      "message": "RPE 9이 정확히 뭐야? 어떻게 측정해?",
+      "expected_anchors": [
+        "주관적 운동 강도 지표로 RPE를 설명한다",
+        "코퍼스 기본 강도 범위가 RPE 7~10임을 언급한다",
+        "고중량 다관절은 RPE 7 쪽, 고립 운동은 RPE 10 쪽으로 배치한다",
+        "자세가 익숙하지 않으면 낮은 RPE부터 시작하라고 설명한다"
+      ],
+      "information_bearing": false
+    },
+    {
+      "id": "grounding-double-progression",
+      "suite": "grounding",
+      "message": "더블 프로그레션 방식 설명해줘",
+      "expected_anchors": [
+        "점진적 과부하에서 더블 프로그레션을 쓴다고 설명한다",
+        "각 세트마다 횟수 범위가 따로 있다고 언급한다",
+        "하한선-1이면 중량을 낮추고 상한선이면 중량을 높인다고 설명한다",
+        "세트별 독립 적용이라고 설명한다",
+        "한 세트의 성과가 다른 세트 중량을 자동으로 결정하지 않는다고 설명한다"
+      ],
+      "information_bearing": false
+    },
+    {
+      "id": "grounding-4day-split",
+      "suite": "grounding",
+      "message": "주 4일 분할 추천해줘. 어떤 분할이 효과적이야?",
+      "expected_anchors": [
+        "주 4회는 2분할(상체/하체) 권장을 언급한다",
+        "세션 순서를 A-B-A1-B1로 설명한다",
+        "A는 상체 스트렝스, B는 하체 스트렝스라고 설명한다",
+        "A1은 상체 근비대, B1은 하체 근비대라고 설명한다",
+        "스트렝스 데이와 근비대 데이를 번갈아 수행하는 구조를 설명한다"
+      ],
+      "information_bearing": false
+    },
+    {
+      "id": "grounding-lats",
+      "suite": "grounding",
+      "message": "광배근을 키우는 데 효과적인 운동은?",
+      "expected_anchors": [
+        "광배는 수직 풀(풀다운/풀업) 위주로 자극한다고 설명한다",
+        "로우는 광배보다 등 중·상부를 위해 아껴두는 편이라고 언급한다",
+        "예시 운동으로 랫풀다운 중간 그립, 랫풀다운 뉴트럴 그립, 풀업 중간 그립을 언급한다",
+        "가장 잘 맞는 동작 1개는 주 2회 모두 넣고 나머지는 1회씩 수행한다고 설명한다",
+        "마지막 1-2세트는 실패지점 이후 부분 가동범위를 허용할 수 있다고 언급한다"
+      ],
+      "information_bearing": false
+    },
+    {
+      "id": "grounding-autoregulation",
+      "suite": "grounding",
+      "message": "오토레귤레이션이란? 어떻게 적용해?",
+      "expected_anchors": [
+        "스트레스·수면·식사 상태에 맞춰 루틴을 유연하게 조절한다고 설명한다",
+        "근육통 같은 감정보다 퍼포먼스 하락을 더 민감한 지표로 본다고 설명한다",
+        "특별한 이유 없이 퍼포먼스가 연속 2번 감소하면 국소 피로로 해석한다고 언급한다",
+        "다음 세션 볼륨을 25~50% 줄이거나 RPE를 1~2 낮추라고 설명한다",
+        "전신 피로 신호가 같이 오면 특정 동작이 아니라 루틴 전체를 디로딩하라고 설명한다"
+      ],
+      "information_bearing": false
+    }
+  ]
+}

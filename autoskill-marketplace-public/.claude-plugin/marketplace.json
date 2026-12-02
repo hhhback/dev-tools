@@ -1,0 +1,15 @@
+{
+  "name": "autoskill-marketplace",
+  "version": "0.1.0",
+  "description": "반복 업무를 인터뷰해 나만의 Claude Code 자동화 스킬로 만들어 주는 Autoskill 플러그인 마켓플레이스",
+  "owner": {
+    "name": "hhhback"
+  },
+  "plugins": [
+    {
+      "name": "autoskill",
+      "source": "./autoskill",
+      "description": "반복 업무를 인터뷰해 진단서로 옮기고, 나만의 자동화 스킬로 만들어 검증까지 해주는 도구"
+    }
+  ]
+}

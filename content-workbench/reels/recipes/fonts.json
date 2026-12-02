@@ -1,0 +1,38 @@
+{
+  "pen": {
+    "filename": "NotoSansKR.ttf",
+    "sha256": "194018e6b2b293a7964f037b25c0249ce1418bc9ab3c971060a03aa57861e252",
+    "publisher": "Noto Project",
+    "license": "SIL Open Font License 1.1"
+  },
+  "pen-bold": {
+    "filename": "NotoSansKR.ttf",
+    "sha256": "194018e6b2b293a7964f037b25c0249ce1418bc9ab3c971060a03aa57861e252",
+    "publisher": "Noto Project",
+    "license": "SIL Open Font License 1.1"
+  },
+  "gothic": {
+    "filename": "NotoSansKR.ttf",
+    "sha256": "194018e6b2b293a7964f037b25c0249ce1418bc9ab3c971060a03aa57861e252",
+    "publisher": "Noto Project",
+    "license": "SIL Open Font License 1.1"
+  },
+  "light": {
+    "filename": "NotoSansKR.ttf",
+    "sha256": "194018e6b2b293a7964f037b25c0249ce1418bc9ab3c971060a03aa57861e252",
+    "publisher": "Noto Project",
+    "license": "SIL Open Font License 1.1"
+  },
+  "neo-heavy": {
+    "filename": "NotoSansKR.ttf",
+    "sha256": "194018e6b2b293a7964f037b25c0249ce1418bc9ab3c971060a03aa57861e252",
+    "publisher": "Noto Project",
+    "license": "SIL Open Font License 1.1"
+  },
+  "serif-bold": {
+    "filename": "NotoSansKR.ttf",
+    "sha256": "194018e6b2b293a7964f037b25c0249ce1418bc9ab3c971060a03aa57861e252",
+    "publisher": "Noto Project",
+    "license": "SIL Open Font License 1.1"
+  }
+}

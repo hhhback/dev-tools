@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>경우의 수와 확률 - 수업자료</title>
+<style>
+  :root { --ink:#1f2933; --muted:#5f6c7b; --paper:#fbfaf6; --card:#fff; --line:#dcd8cc; --c1:#d9480f; --c2:#1c7ed6; --accent:#2b8a3e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); line-height:1.65;
+    font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif; }
+  .sheet { max-width:980px; margin:0 auto; padding:28px 16px 48px; }
+  .back { font-size:14px; color:var(--c2); text-decoration:none; }
+  header { border-bottom:3px solid var(--ink); padding-bottom:14px; margin-bottom:20px; }
+  .meta { color:var(--muted); font-size:14px; margin:0 0 4px; }
+  h1 { margin:0 0 12px; font-size:28px; letter-spacing:-0.02em; }
+  .goal { background:var(--card); border:1px solid var(--line); border-left:6px solid var(--accent); padding:10px 14px; border-radius:6px; font-size:16px; }
+  .goal b { color:var(--accent); margin-right:6px; }
+  h2 { font-size:19px; margin:0 0 10px; }
+  h2 .no { display:inline-block; width:26px; height:26px; line-height:26px; text-align:center; background:var(--ink); color:#fff; border-radius:50%; font-size:14px; margin-right:8px; }
+  section { margin-bottom:22px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  .card + .card { margin-top:14px; }
+  .explore { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start; }
+  @media (max-width:760px) { .explore, .concepts { grid-template-columns:1fr !important; } }
+  svg { width:100%; height:auto; display:block; background:#fff; border:1px solid var(--line); border-radius:8px; }
+  .eq { font-size:24px; font-weight:700; text-align:center; margin:4px 0 12px; font-variant-numeric:tabular-nums; }
+  .c1 { color:var(--c1); } .c2 { color:var(--c2); } .b { font-weight:700; }
+  .ctrl { margin-bottom:10px; }
+  .ctrl label { display:flex; justify-content:space-between; font-weight:600; }
+  .ctrl input[type=range], .ctrl select { width:100%; }
+  .ctrl input[type=number], .ctrl select { font:inherit; padding:3px 6px; }
+  .row { display:flex; gap:10px; align-items:center; margin-bottom:10px; flex-wrap:wrap; }
+  .row input[type=number] { width:80px; font:inherit; padding:3px 6px; }
+  .readout { font-size:15px; background:var(--paper); border-radius:8px; padding:10px 12px; }
+  .readout p { margin:2px 0; }
+  .tasks { margin:12px 0 0; padding-left:20px; font-size:15px; }
+  .concepts { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .concepts .card + .card { margin-top:0; }
+  .concept { border-top:5px solid; }
+  .concept.c1 { border-top-color:var(--c1); color:inherit; } .concept.c2 { border-top-color:var(--c2); color:inherit; }
+  .concept h3 { margin:0 0 6px; font-size:17px; }
+  .concept.c1 h3 { color:var(--c1); } .concept.c2 h3 { color:var(--c2); }
+  .formula { background:var(--paper); border-radius:6px; padding:8px 12px; margin:8px 0; text-align:center; font-size:17px; }
+  .concept ul { margin:6px 0 0; padding-left:18px; font-size:15px; }
+  .quiz { margin:0; padding:0; list-style:none; counter-reset:q; }
+  .quiz li { counter-increment:q; padding:10px 0; border-bottom:1px dashed var(--line); }
+  .quiz li:last-child { border-bottom:0; }
+  .quiz li::before { content:counter(q) "."; font-weight:700; margin-right:6px; }
+  details { display:inline-block; vertical-align:top; margin-left:4px; }
+  summary { cursor:pointer; color:var(--c2); font-size:14px; }
+  details p { margin:4px 0 0; padding:6px 10px; background:#edf6ff; border-radius:6px; font-size:14px; }
+  .blank { display:inline-block; min-width:90px; border-bottom:2px solid var(--ink); text-align:center; color:transparent; }
+  .blank.show { color:var(--accent); font-weight:700; }
+  button { font:inherit; font-size:14px; padding:4px 12px; border:1px solid var(--ink); background:#fff; border-radius:6px; cursor:pointer; }
+  .summary-box p { margin:6px 0; font-size:16px; }
+  .ov { text-decoration:overline; }
+  table.dice { border-collapse:collapse; width:100%; text-align:center; }
+  table.dice td, table.dice th { border:1px solid var(--line); padding:6px 0; font-size:14px; }
+  table.dice td.hit { background:#ffe3d3; color:var(--c1); font-weight:700; }
+  .hub { display:grid; gap:12px; }
+  .hub a { display:block; color:inherit; text-decoration:none; }
+  .hub .card { transition:border-color .15s; } .hub a:hover .card { border-color:var(--c2); }
+  .hub .tag { font-size:13px; color:var(--muted); } .hub h3 { margin:2px 0 4px; font-size:19px; }
+  .hub p { margin:2px 0; font-size:15px; } .hub .q { color:var(--accent); font-weight:600; }
+  @media print { body { background:#fff; } .sheet { padding:0; max-width:none; } input, select, button, details, .back { display:none; } .blank { color:transparent !important; } }
+</style>
+<link rel="stylesheet" href="../textbook-theme.css">
+</head>
+<body>
+<main class="sheet" data-unit="7">
+<a class="back" href="../index.html">← 전체 단원</a>
+
+<header data-unit="7">
+  <p class="meta">중학교 2학년 수학 · 2학기 ⑦ 경우의 수와 확률</p>
+  <h1>경우의 수와 확률</h1>
+  <div class="goal"><b>학습목표</b>경우의 수를 구해 사건이 일어날 확률을 분수로 나타내고, 확률의 의미를 설명할 수 있다.</div>
+</header>
+
+<section>
+  <h2><span class="no">1</span>두 주사위로 탐구하기</h2>
+  <div class="card explore">
+    <div>
+      <table class="dice" id="table"></table>
+      <p style="font-size:13px;color:var(--muted);margin:6px 0 0">가로: 첫 번째 주사위, 세로: 두 번째 주사위</p>
+    </div>
+    <div>
+      <div class="ctrl"><label for="sum">나온 눈의 합이 <span class="c1" id="sumVal"></span></label>
+        <input id="sum" type="range" min="2" max="12" step="1" value="7"></div>
+      <div class="readout" id="out"></div>
+      <div class="row" style="margin-top:12px">
+        <button id="roll100" type="button">100번 던지기</button>
+        <button id="roll1000" type="button">1000번 던지기</button>
+        <button id="reset" type="button">처음부터</button>
+      </div>
+      <div class="readout" id="exp">아직 던지지 않았습니다.</div>
+      <ol class="tasks">
+        <li>합이 7인 경우는 왜 가장 많을까요?</li>
+        <li>던지는 횟수를 늘리면 상대도수는 이론 확률에 가까워지나요?</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="no">2</span>개념 정리</h2>
+  <div class="concepts">
+    <div class="card concept c1">
+      <h3>경우의 수</h3>
+      <div class="formula">합의 법칙: m + n &nbsp;|&nbsp; 곱의 법칙: m × n</div>
+      <ul>
+        <li><b>동시에 일어나지 않는</b> 두 사건 → 더합니다.</li>
+        <li><b>잇달아 일어나는</b> 두 사건 → 곱합니다.</li>
+        <li>일렬로 세우기: n명 → n × (n−1) × … × 1 가지</li>
+        <li>대표 뽑기: 자격이 같으면 순서를 구분하지 않으므로 줄세우기의 경우의 수를 겹치는 만큼 나눕니다.</li>
+      </ul>
+    </div>
+    <div class="card concept c2">
+      <h3>확률</h3>
+      <div class="formula">확률 = (사건 A가 일어나는 경우의 수) ÷ (모든 경우의 수)</div>
+      <ul>
+        <li>확률의 범위: 0 ≤ p ≤ 1 (반드시 일어나면 1, 절대 일어나지 않으면 0)</li>
+        <li>A가 일어나지 않을 확률 = 1 − (A가 일어날 확률)</li>
+        <li>각 경우가 일어날 가능성이 같을 때 이 식을 쓸 수 있습니다.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="no">3</span>확인 문제</h2>
+  <div class="card">
+    <ol class="quiz">
+      <li>동전 2개를 동시에 던질 때 모두 앞면이 나올 확률은?
+        <details><summary>정답 보기</summary><p>모든 경우 2 × 2 = 4가지, 모두 앞면은 1가지 → 1/4</p></details></li>
+      <li>주사위 2개를 던질 때 눈의 합이 7일 확률은?
+        <details><summary>정답 보기</summary><p>(1,6)(2,5)(3,4)(4,3)(5,2)(6,1) 6가지 → 6/36 = 1/6</p></details></li>
+      <li>서로 다른 책 3권을 책꽂이에 일렬로 꽂는 경우의 수는?
+        <details><summary>정답 보기</summary><p>3 × 2 × 1 = 6가지</p></details></li>
+      <li>5명 중에서 회장 1명, 부회장 1명을 뽑는 경우의 수는?
+        <details><summary>정답 보기</summary><p>회장 5가지 × 부회장 4가지 = 20가지</p></details></li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <h2><span class="no">4</span>오늘의 정리</h2>
+  <div class="card summary-box">
+    <p>확률 = <span class="blank" data-k>사건이 일어나는 경우의 수</span> ÷ <span class="blank" data-k>모든 경우의 수</span> 이고, 그 값의 범위는 0 이상 <span class="blank" data-k>1 이하</span>입니다.</p>
+    <p>동시에 일어나지 않는 사건은 <span class="blank" data-k>합의 법칙</span>, 잇달아 일어나는 사건은 <span class="blank" data-k>곱의 법칙</span>을 씁니다.</p>
+    <button id="reveal" type="button">빈칸 확인하기</button>
+  </div>
+</section>
+
+</main>
+
+<script>
+  const NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, text) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  const fmt = n => String(n).replace("-", "−");
+  document.getElementById("reveal").addEventListener("click", () => {
+    document.querySelectorAll("[data-k]").forEach(e => e.classList.toggle("show"));
+  });
+
+const sumIn = document.getElementById("sum");
+const table = document.getElementById("table");
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+let trials = 0, hits = 0;
+
+function buildTable() {
+  let html = "<tr><th></th>" + [1,2,3,4,5,6].map(i => `<th>${i}</th>`).join("") + "</tr>";
+  for (let r = 1; r <= 6; r++) {
+    html += `<tr><th>${r}</th>` + [1,2,3,4,5,6].map(c => `<td data-s="${r + c}">${c + r}</td>`).join("") + "</tr>";
+  }
+  table.innerHTML = html;
+}
+
+function render() {
+  const s = parseInt(sumIn.value);
+  let count = 0;
+  table.querySelectorAll("td").forEach(td => {
+    const hit = parseInt(td.dataset.s) === s;
+    td.classList.toggle("hit", hit);
+    if (hit) count++;
+  });
+  const g = gcd(count, 36);
+  document.getElementById("sumVal").textContent = `${s}`;
+  document.getElementById("out").innerHTML =
+    `<p>눈의 합이 ${s}인 경우: <b class="c1">${count}가지</b> / 전체 36가지</p>
+     <p>이론 확률 = ${count}/36 = <b>${count / g}/${36 / g}</b> ≈ ${(count / 36).toFixed(3)}</p>`;
+  trials = 0; hits = 0;
+  renderExp();
+}
+
+function renderExp() {
+  const s = parseInt(sumIn.value);
+  const exp = document.getElementById("exp");
+  if (!trials) { exp.textContent = "아직 던지지 않았습니다."; return; }
+  exp.innerHTML = `<p>${trials}번 중 합이 ${s}인 횟수: <b>${hits}번</b></p>
+    <p>상대도수 = ${hits}/${trials} ≈ <b class="c1">${(hits / trials).toFixed(3)}</b></p>`;
+}
+
+function roll(times) {
+  const s = parseInt(sumIn.value);
+  for (let i = 0; i < times; i++) {
+    const total = (1 + Math.floor(Math.random() * 6)) + (1 + Math.floor(Math.random() * 6));
+    trials++;
+    if (total === s) hits++;
+  }
+  renderExp();
+}
+
+buildTable();
+sumIn.addEventListener("input", render);
+document.getElementById("roll100").addEventListener("click", () => roll(100));
+document.getElementById("roll1000").addEventListener("click", () => roll(1000));
+document.getElementById("reset").addEventListener("click", () => { trials = 0; hits = 0; renderExp(); });
+render();
+</script>
+</body>
+</html>
