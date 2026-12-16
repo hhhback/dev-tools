@@ -699,9 +699,9 @@ function buildFloor() {
       scales: {
         x: { grid: { display: false }, border: { display: false }, ticks: { color: C.ink2, font: { size: 10 } } },
         y: {
-          min: 0, max: Math.ceil((Math.max(...rows.map(f => f.max)) + 10000) / 10000) * 10000,
+          min: 0, max: 160000,
           grid: { color: C.grid, drawTicks: false }, border: { display: false },
-          ticks: { color: C.ink3, font: { size: 9 }, padding: 3, maxTicksLimit: 4, callback: v => (v / 10000).toFixed(0) + '억' }
+          ticks: { color: C.ink3, font: { size: 9 }, padding: 3, stepSize: 40000, callback: v => (v / 10000).toFixed(0) + '억' }
         }
       }
     }
@@ -831,7 +831,7 @@ function visible(rows) { return state.expanded ? rows : rows.slice(0, PAGE); }
 function rangeCell(v, lo, hi) {
   if (!lo || !hi || hi <= lo) return '';
   const p = clamp(((v - lo) / (hi - lo)) * 100, 2, 100);
-  return `<div class="cellbar"><span class="mini"><i style="width:${p}%"></i><b class="mark" style="left:${p}%"></b></span><span class="v">${eokShort(v)}</span></div>`;
+  return `<div class="cellbar" title="1년 범위 ${eok(lo)} ~ ${eok(hi)}"><span class="mini"><i style="width:${p}%"></i><b class="mark" style="left:${p}%"></b></span></div>`;
 }
 
 /* ---------------- 메타 ---------------- */
