@@ -501,6 +501,7 @@ footer #foot-notes div { margin: 2px 0; }
   .h72 { height: 66px; }
   .matrix { grid-template-columns: 1fr; gap: 7px; }
   .c4#spec-tile .spec-grid { grid-template-columns: 1fr 1fr; }
+  #deal-table { min-width: 580px; }
   table { font-size: 12px; }
   th, td { padding: 7px 8px; }
   .t-title { font-size: 12.5px; }
