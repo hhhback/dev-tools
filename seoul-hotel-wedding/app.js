@@ -183,7 +183,7 @@ function renderKPI() {
     {
       label: '5천만 원 이하',
       value: `${cheap.length}곳`,
-      note: cheap.map(h => h.short).join(' · '),
+      note: `${won(at300(cheap[0]).total)} ~ ${won(at300(cheap[cheap.length - 1]).total)}`,
       mini: `<div class="mini"><i class="cy" style="width:${(cheap.length / DATA.hotels.length) * 100}%"></i></div>`
     },
     {
@@ -325,7 +325,7 @@ function renderSimKPI() {
     </div>`).join('');
 
   document.getElementById('sim-foot').textContent =
-    `총액 = 1인 식대 × max(하객, 보증) + 대관료 ${won(h.venue[0])} + 기본 장식 ${won(h.decor[0])}`
+    `총액 = 1인 식대 × max(하객, 보증) + 대관료 ${h.venue[0] ? won(h.venue[0]) : '없음'} + 기본 장식 ${h.decor[0] ? won(h.decor[0]) : '없음'}`
     + (S.opt.drink ? ` + 음주류 ${perWon(h.drink.per_person || DATA.sim.drink_default_per_person)} × ${c.billed}명` : '');
 }
 
@@ -577,7 +577,7 @@ function renderTable() {
         <div class="hl">${h.hall}<span class="g">${h.grade}성 · ${REGION_LABEL[h.region]}</span></div>
       </td>
       <td>${h.food[0]}만~${h.food[1]}만</td>
-      <td>${h.guarantee_min}명${h.capacity_max && h.capacity_max !== h.guarantee_min ? ` <span class="m2">~${h.capacity_max}</span>` : ''}</td>
+      <td>${h.capacity_max && h.capacity_max !== h.guarantee_min ? `${h.guarantee_min}~${h.capacity_max}명` : `${h.guarantee_min}명`}</td>
       <td>${won(h.venue[0] + h.decor[0])}</td>
       <td>
         <div class="cellbar">
