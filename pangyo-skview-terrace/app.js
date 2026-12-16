@@ -44,8 +44,7 @@ function decYear(dateStr) {
 }
 function perPyeong(price, m2) { return Math.round(price / (m2 / PYEONG)); }
 function fmtM2(v) {
-  const s = v.toFixed(2);
-  return s.endsWith('0') ? s.slice(0, -1) : s;
+  return v.toFixed(2);
 }
 function monthAgo(dateStr, months) {
   const d = new Date(dateStr + 'T00:00:00');
