@@ -1,30 +1,32 @@
-/* 판교 SK VIEW Terrace 실거래가 대시보드
-   data.json 만 갱신하면 모든 지표·차트·표가 다시 계산됩니다. */
+/* 판교 SK VIEW Terrace · 실거래 대시보드
+   data.json 하나만 갱신하면 모든 지표·차트·표가 다시 계산됩니다. */
 
 const PYEONG = 3.3058;
 
 let DATA = null;
-let state = { saleArea: 'all', tableTab: 'sale', tableArea: 'all' };
+let M = null;                       // 파생 지표 모음
+const state = { saleArea: 'all', tab: 'sale', tableArea: 'all', expanded: false };
+const charts = {};
 
-/* ---------- helpers ---------- */
+/* ---------------- helpers ---------------- */
 function eok(v) {
-  if (v === null || v === undefined || isNaN(v)) return '-';
-  const neg = v < 0;
-  v = Math.abs(v);
-  const 억 = Math.floor(v / 10000);
-  const 만 = Math.round(v % 10000);
+  if (v === null || v === undefined || isNaN(v)) return '—';
+  const neg = v < 0; v = Math.abs(v);
+  const e = Math.floor(v / 10000), m = Math.round(v % 10000);
   let s;
-  if (억 === 0) s = `${만.toLocaleString()}만`;
-  else if (만 === 0) s = `${억}억`;
-  else s = `${억}억 ${만.toLocaleString()}만`;
+  if (e === 0) s = `${m.toLocaleString()}만`;
+  else if (m === 0) s = `${e}억`;
+  else s = `${e}억 ${m.toLocaleString()}만`;
   return (neg ? '-' : '') + s;
 }
-function eokShort(v) {
-  if (v === null || v === undefined || isNaN(v)) return '-';
-  return (v / 10000).toFixed(2).replace(/\.?0+$/, '') + '억';
+function eokShort(v, digits) {
+  if (v === null || v === undefined || isNaN(v)) return '—';
+  const d = digits === undefined ? 2 : digits;
+  const s = (v / 10000).toFixed(d).replace(/\.?0+$/, '');
+  return s + '억';
 }
 function pct(a, b) {
-  if (!b) return '-';
+  if (!b) return '—';
   const p = ((a - b) / b) * 100;
   return (p >= 0 ? '+' : '') + p.toFixed(1) + '%';
 }
@@ -34,140 +36,307 @@ function median(arr) {
   const m = Math.floor(a.length / 2);
   return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
 }
-function qKey(dateStr) {
-  const [y, m] = dateStr.split('-').map(Number);
-  return `${y}Q${Math.ceil(m / 3)}`;
-}
-function decYear(dateStr) {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  return y + (m - 1) / 12 + (d - 1) / 365;
-}
+function qKey(d) { const [y, m] = d.split('-').map(Number); return `${y}Q${Math.ceil(m / 3)}`; }
+function decYear(d) { const [y, m, dd] = d.split('-').map(Number); return y + (m - 1) / 12 + (dd - 1) / 365; }
 function perPyeong(price, m2) { return Math.round(price / (m2 / PYEONG)); }
-function fmtM2(v) {
-  return v.toFixed(2);
-}
 function monthAgo(dateStr, months) {
   const d = new Date(dateStr + 'T00:00:00');
   d.setMonth(d.getMonth() - months);
   return d.toISOString().slice(0, 10);
 }
+function decToLabel(x) {
+  const y = Math.floor(x + 1e-9);
+  const mo = Math.min(12, Math.max(1, Math.round((x - y) * 12) + 1));
+  return `${y} ${mo}월`;
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-/* ---------- KPI ---------- */
-function buildKpi() {
+/* ---------------- chart theme ---------------- */
+const C = {
+  em: '#34d399', cy: '#22d3ee', am: '#fbbf24', ro: '#fb7185', vi: '#a78bfa',
+  ink: '#e8eef5', ink2: '#a3b1c2', ink3: '#6b7c8f',
+  grid: 'rgba(255,255,255,.055)'
+};
+
+function chartDefaults() {
+  if (! window.Chart) return;
+  Chart.defaults.color = C.ink3;
+  Chart.defaults.font.family = '"Pretendard","Apple SD Gothic Neo","Malgun Gothic",-apple-system,sans-serif';
+  Chart.defaults.font.size = 10.5;
+  Chart.defaults.borderColor = C.grid;
+  Chart.defaults.plugins.tooltip.backgroundColor = '#111823';
+  Chart.defaults.plugins.tooltip.borderColor = 'rgba(255,255,255,.14)';
+  Chart.defaults.plugins.tooltip.borderWidth = 1;
+  Chart.defaults.plugins.tooltip.titleColor = C.ink;
+  Chart.defaults.plugins.tooltip.bodyColor = C.ink2;
+  Chart.defaults.plugins.tooltip.padding = 10;
+  Chart.defaults.plugins.tooltip.cornerRadius = 8;
+  Chart.defaults.plugins.tooltip.titleFont = { size: 11, weight: '700' };
+  Chart.defaults.plugins.tooltip.bodyFont = { size: 11 };
+  Chart.defaults.plugins.tooltip.displayColors = false;
+  Chart.defaults.plugins.legend.labels.boxWidth = 7;
+  Chart.defaults.plugins.legend.labels.boxHeight = 7;
+  Chart.defaults.plugins.legend.labels.usePointStyle = true;
+  Chart.defaults.plugins.legend.labels.color = C.ink3;
+  Chart.defaults.plugins.legend.labels.font = { size: 10 };
+  Chart.defaults.plugins.legend.labels.padding = 10;
+}
+
+/* 막대 끝 수치 라벨 */
+const valueLabelPlugin = {
+  id: 'valueLabel',
+  afterDatasetsDraw(chart) {
+    const ctx = chart.ctx;
+    chart.data.datasets.forEach((ds, i) => {
+      if (!ds.valueLabels) return;
+      const meta = chart.getDatasetMeta(i);
+      ctx.save();
+      ctx.font = '700 10px ' + Chart.defaults.font.family;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      meta.data.forEach((el, idx) => {
+        const txt = ds.valueLabels[idx];
+        if (txt === undefined || txt === null) return;
+        const p = el.getProps(['x', 'y'], true);
+        ctx.fillStyle = ds.labelColor || C.ink2;
+        ctx.fillText(txt, p.x + 6, p.y);
+      });
+      ctx.restore();
+    });
+  }
+};
+
+/* 지정점 텍스트 배지 */
+const markerPlugin = {
+  id: 'markerText',
+  afterDatasetsDraw(chart) {
+    const ctx = chart.ctx;
+    chart.data.datasets.forEach((ds, i) => {
+      if (!ds.markerText) return;
+      const meta = chart.getDatasetMeta(i);
+      ctx.save();
+      ctx.font = '700 10px ' + Chart.defaults.font.family;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      meta.data.forEach((el, idx) => {
+        const txt = ds.markerText[idx];
+        if (!txt) return;
+        const p = el.getProps(['x', 'y'], true);
+        const w = ctx.measureText(txt).width + 12;
+        const bx = p.x - w / 2, by = p.y - 28, bh = 17;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(bx, by, w, bh, 5); else ctx.rect(bx, by, w, bh);
+        ctx.fillStyle = 'rgba(9,12,16,.88)';
+        ctx.fill();
+        ctx.strokeStyle = ds.markerColor || 'rgba(255,255,255,.22)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = ds.markerColor || C.ink;
+        ctx.fillText(txt, p.x, by + bh / 2 + .5);
+      });
+      ctx.restore();
+    });
+  }
+};
+
+function destroy(key) { if (charts[key]) { charts[key].destroy(); charts[key] = null; } }
+
+/* ---------------- derive ---------------- */
+function derive() {
   const sales = DATA.sales.slice().sort((a, b) => a.date.localeCompare(b.date));
   const s84 = sales.filter(s => s.area === 84);
   const latest = s84[s84.length - 1];
+  const first = s84[0];
   const cutoff = monthAgo(DATA.meta.updated, 12);
+
   const y84 = s84.filter(s => s.date > cutoff);
   const y76 = sales.filter(s => s.area === 76 && s.date > cutoff);
-  const hi = y84.reduce((a, b) => (a.price >= b.price ? a : b));
-  const lo = y84.reduce((a, b) => (a.price <= b.price ? a : b));
-  const med84 = median(y84.map(s => s.price));
-  const first = s84[0];
+  const med84y = median(y84.map(s => s.price));
+  const hi = y84.reduce((a, b) => (a.price >= b.price ? a : b), y84[0]);
+  const lo = y84.reduce((a, b) => (a.price <= b.price ? a : b), y84[0]);
+  const peak = s84.reduce((a, b) => (a.price >= b.price ? a : b), s84[0]);
 
-  const rents = DATA.rents;
-  const j84 = rents.filter(r => r.area === 84 && r.kind === '전세' && !r.renewed && r.date > cutoff);
-  const jeonseMed = median(j84.map(r => r.deposit));
-  const ratio = (jeonseMed / latest.price) * 100;
-  const gap = latest.price - jeonseMed;
-  const m = DATA.market;
+  const j84 = DATA.rents.filter(r => r.area === 84 && r.kind === '전세' && !r.renewed && r.date > cutoff);
+  const jeonse = median(j84.map(r => r.deposit));
+  const ratio = (jeonse / latest.price) * 100;
+  const gap = latest.price - jeonse;
+
+  const mk = DATA.market;
+  const clearRatio = mk.months_to_clear / mk.bundang_avg_months_to_clear;
+
+  const self = DATA.peers.find(p => p.name.includes('이 단지')) || DATA.peers[0];
+  const apt = DATA.peers.find(p => p.name.includes('퍼스트힐')) || DATA.peers[1];
+
+  // 층별 84㎡ 통계
+  const floors = [1, 2, 3, 4].map(f => {
+    const rows = s84.filter(s => s.floor === f);
+    return { floor: f, n: rows.length, max: rows.length ? Math.max(...rows.map(r => r.price)) : null, med: median(rows.map(r => r.price)) };
+  });
+
+  // 분기별 매매·전세 중위
+  const sQ = {}, jQ = {};
+  s84.forEach(s => (sQ[qKey(s.date)] = sQ[qKey(s.date)] || []).push(s.price));
+  j84.forEach(r => (jQ[qKey(r.date)] = jQ[qKey(r.date)] || []).push(r.deposit));
+  const quarters = Array.from(new Set([...Object.keys(sQ), ...Object.keys(jQ)])).sort();
+
+  const expireMatch = /(\d+)건/.exec(mk.leases_expiring_peak || '');
+
+  M = {
+    sales, s84, latest, first, cutoff, y84, y76, med84y, hi, lo, peak,
+    j84, jeonse, ratio, gap, mk, clearRatio, self, apt, floors, sQ, jQ, quarters,
+    expireCount: expireMatch ? Number(expireMatch[1]) : null
+  };
+}
+
+/* ---------------- KPI ---------------- */
+function kpiHTML() {
+  const { latest, first, y84, hi, lo, jeonse, ratio, gap, mk, peak } = M;
+  const pos1 = clamp(((latest.price - lo.price) / (hi.price - lo.price)) * 100, 4, 100);
+  const posList = clamp(((latest.price - mk.listing_84_min) / (mk.listing_84_max - mk.listing_84_min)) * 100, 3, 100);
+  const clearPos = clamp((mk.bundang_avg_months_to_clear / mk.months_to_clear) * 100, 4, 100);
+  const gapPct = clamp(gap / latest.price * 100, 0, 100);
 
   const cards = [
-    { hero: true, label: '84㎡ 최근 실거래', value: eok(latest.price), meta: `${latest.date} · ${latest.floor}층 · 평당 ${perPyeong(latest.price, latest.m2).toLocaleString()}만` },
-    { label: '최근 1년 최고 / 최저', value: `${eokShort(hi.price)} / ${eokShort(lo.price)}`, meta: `${hi.date} / ${lo.date} · 84㎡` },
-    { label: '최근 1년 중위 (84㎡)', value: eok(med84), meta: `${y84.length}건 · 범위 ${eok(lo.price)}~${eok(hi.price)}` },
-    { label: '3년 상승률', value: pct(latest.price, first.price), meta: `${first.date} ${eokShort(first.price)} → ${eokShort(latest.price)}`, delta: latest.price - first.price },
-    { label: '전세 중위 (84㎡ 신규)', value: eok(jeonseMed), meta: `최근 12개월 ${j84.length}건 · 갱신 제외` },
-    { label: '전세가율 / 갭', value: `${ratio.toFixed(1)}%`, meta: `갭 ${eok(gap)}`, },
-    { label: '84㎡ 매물 호가', value: `${eokShort(m.listing_84_min)}~${eokShort(m.listing_84_max)}`, meta: `${m.listing_84_count}건 · 중간 ${eok(m.listing_84_median)} · ${m.as_of}` },
-    { label: '76㎡ 최근 실거래', value: eok(y76.length ? y76[y76.length - 1].price : sales.filter(s => s.area === 76).slice(-1)[0].price), meta: (y76.length ? y76[y76.length - 1] : sales.filter(s => s.area === 76).slice(-1)[0]).date },
-    { label: '매물 소화 기간', value: `${m.months_to_clear}개월`, meta: `분당 평균 ${m.bundang_avg_months_to_clear}개월 · 단지 ${m.listing_count_total}건` },
-    { label: '세대수 / 준공', value: `${DATA.complex.household}세대`, meta: `${DATA.complex.buildings}개 동 · ${DATA.complex.approval.slice(0, 7)} 사용승인` }
+    {
+      hero: true,
+      label: '84㎡ 실거래',
+      value: eokShort(latest.price),
+      badge: pct(latest.price, first.price),
+      tone: 'em',
+      note: `${latest.date.slice(5)} · ${latest.floor}층 · ${y84.length}건/1년`,
+      mini: `<div class="mini"><i style="width:${pos1}%"></i><b class="mark" style="left:${pos1}%"></b></div>`
+    },
+    {
+      label: '전세 중위 84㎡',
+      value: eokShort(jeonse),
+      badge: `전세가율 ${ratio.toFixed(0)}%`,
+      tone: 'cy',
+      note: `신규 ${M.j84.length}건/1년 · 갱신 제외`,
+      mini: `<div class="mini"><i class="cy" style="width:${ratio.toFixed(0)}%"></i></div>`
+    },
+    {
+      label: '갭 (매매−전세)',
+      value: eokShort(gap),
+      badge: `${gapPct.toFixed(0)}%`,
+      tone: 'ro',
+      note: `${eokShort(jeonse)} + ${eokShort(gap)}`,
+      mini: `<div class="mini split"><i class="cy" style="width:${(100 - gapPct).toFixed(0)}%"></i><i class="ro" style="width:${gapPct.toFixed(0)}%"></i></div>`
+    },
+    {
+      small: true,
+      label: '84㎡ 매물 호가',
+      value: `${eokShort(mk.listing_84_min)}~${eokShort(mk.listing_84_max)}`,
+      badge: `${mk.listing_84_count}건`,
+      tone: 'am',
+      note: `중간 ${eokShort(mk.listing_84_median)} · ${mk.as_of.slice(5)}`,
+      mini: `<div class="mini"><i class="am" style="width:${posList}%"></i><b class="mark" style="left:${posList}%"></b></div>`
+    },
+    {
+      label: '매물 소화',
+      value: `${mk.months_to_clear}개월`,
+      badge: `분당 ${M.clearRatio.toFixed(1)}배`,
+      tone: 'ro',
+      note: `분당 평균 ${mk.bundang_avg_months_to_clear}개월`,
+      mini: `<div class="mini"><i class="ro" style="width:100%"></i><b class="mark" style="left:${clearPos}%"></b></div>`
+    }
   ];
 
-  const grid = document.getElementById('kpi-grid');
-  grid.innerHTML = cards.map(c => `
+  document.getElementById('kpi-grid').innerHTML = cards.map(c => `
     <div class="kpi${c.hero ? ' hero' : ''}">
       <div class="label">${c.label}</div>
-      <div class="value">${c.value}${c.delta ? `<span class="unit"> ${c.delta > 0 ? '▲' : '▼'}</span>` : ''}</div>
-      <div class="meta">${c.meta}</div>
+      <div class="row">
+        <div class="value${c.small ? ' sm' : ''}">${c.value}</div>
+        <span class="badge ${c.tone}">${c.badge}</span>
+      </div>
+      ${c.mini}
+      <div class="note" style="margin-top:7px">${c.note}</div>
     </div>`).join('');
 }
 
-/* ---------- charts ---------- */
-let chartSales, chartGap;
-const GRID = 'rgba(20,24,31,.07)';
-const TICK = '#7b8694';
-
-function tickYear(v) {
-  const y = Math.floor(v + 1e-9);
-  const mo = Math.round((v - y) * 12) + 1;
-  return `${String(y).slice(2)}.${String(Math.min(12, Math.max(1, mo))).padStart(2, '0')}`;
-}
-
-function buildSalesChart() {
+/* ---------------- ① 매매 추이 ---------------- */
+function buildSales() {
   const area = state.saleArea;
-  const all = DATA.sales.slice().sort((a, b) => a.date.localeCompare(b.date));
-  const pick = a => area === 'all' || a.area === Number(area);
+  const pick = s => area === 'all' || s.area === Number(area);
+  const all = M.sales.filter(pick);
 
-  const s84 = all.filter(s => s.area === 84 && pick(s)).map(s => ({ x: decYear(s.date), y: s.price, meta: s }));
-  const s76 = all.filter(s => s.area === 76 && pick(s)).map(s => ({ x: decYear(s.date), y: s.price, meta: s }));
+  const pts84 = all.filter(s => s.area === 84).map(s => ({ x: decYear(s.date), y: s.price, meta: s }));
+  const pts76 = all.filter(s => s.area === 76).map(s => ({ x: decYear(s.date), y: s.price, meta: s }));
 
   // 분기 중위
   const groups = {};
-  all.filter(pick).forEach(s => {
-    const k = qKey(s.date);
-    (groups[k] = groups[k] || []).push(s);
+  all.forEach(s => (groups[qKey(s.date)] = groups[qKey(s.date)] || []).push(s));
+  const line = Object.keys(groups).sort().map(k => {
+    const rows = groups[k].slice().sort((a, b) => a.date.localeCompare(b.date));
+    const mid = rows[Math.floor(rows.length / 2)];
+    return { x: decYear(mid.date), y: median(rows.map(r => r.price)), n: rows.length, q: k };
   });
-  const qs = Object.keys(groups).sort();
-  const qLine = [];
-  qs.forEach(k => {
-    const arr = groups[k];
-    if (arr.length < 1) return;
-    const y = median(arr.map(s => s.price));
-    const mid = arr.slice().sort((a, b) => a.date.localeCompare(b.date))[Math.floor(arr.length / 2)];
-    qLine.push({ x: decYear(mid.date), y: y, n: arr.length });
-  });
+
+  const peak = all.reduce((a, b) => (a.price >= b.price ? a : b), all[0]);
+  const latest = all.slice().sort((a, b) => a.date.localeCompare(b.date)).pop();
 
   const datasets = [];
   if (area !== '76') datasets.push({
-    type: 'scatter', label: '84㎡ 거래', data: s84,
-    backgroundColor: 'rgba(192,57,43,.72)', borderColor: '#fff', borderWidth: 1, pointRadius: 5.5, pointHoverRadius: 7
+    type: 'scatter', label: '84㎡ 거래', data: pts84,
+    backgroundColor: 'rgba(52,211,153,.85)', borderColor: 'rgba(7,9,12,.9)', borderWidth: 1,
+    pointRadius: 4, pointHoverRadius: 6
   });
   if (area !== '84') datasets.push({
-    type: 'scatter', label: '76㎡ 거래', data: s76,
-    backgroundColor: 'rgba(31,111,235,.72)', borderColor: '#fff', borderWidth: 1, pointRadius: 5.5, pointHoverRadius: 7
+    type: 'scatter', label: '76㎡ 거래', data: pts76,
+    backgroundColor: 'rgba(34,211,238,.85)', borderColor: 'rgba(7,9,12,.9)', borderWidth: 1,
+    pointRadius: 4, pointHoverRadius: 6
   });
   datasets.push({
-    type: 'line', label: `${area === 'all' ? '전체' : area + '㎡'} 분기 중위`, data: qLine,
-    borderColor: '#0f5d4a', backgroundColor: '#0f5d4a', borderWidth: 2.2, tension: .25,
-    pointRadius: 3, pointHoverRadius: 5, fill: false
+    type: 'line', label: '분기 중위', data: line,
+    borderColor: C.ink, backgroundColor: 'transparent', borderWidth: 1.6,
+    tension: .3, pointRadius: 0, pointHoverRadius: 4, pointBackgroundColor: C.ink
+  });
+  datasets.push({
+    type: 'scatter', label: `최근 ${eokShort(latest.price)}`,
+    data: [{ x: decYear(latest.date), y: latest.price, meta: latest }],
+    pointRadius: 5.5, pointHoverRadius: 7, pointStyle: 'circle',
+    backgroundColor: C.em, borderColor: '#ffffff', borderWidth: 2,
+    markerText: [`최근 ${eokShort(latest.price)}`], markerColor: C.em
+  });
+  if (peak.date !== latest.date) datasets.push({
+    type: 'scatter', label: `최고 ${eokShort(peak.price)}`,
+    data: [{ x: decYear(peak.date), y: peak.price, meta: peak }],
+    pointRadius: 5.5, pointHoverRadius: 7, pointStyle: 'circle',
+    backgroundColor: 'rgba(251,191,36,.25)', borderColor: C.am, borderWidth: 2,
+    markerText: [`최고 ${eokShort(peak.price)}`], markerColor: C.am
   });
 
-  const ctx = document.getElementById('chart-sales');
-  if (chartSales) chartSales.destroy();
-  chartSales = new Chart(ctx, {
+  const yMin = Math.floor((Math.min(...all.map(s => s.price)) - 8000) / 10000) * 10000;
+  const yMax = Math.ceil((Math.max(...all.map(s => s.price)) + 5000) / 10000) * 10000;
+
+  destroy('sales');
+  charts.sales = new Chart(document.getElementById('chart-sales'), {
     data: { datasets },
     options: {
-      responsive: true,
-      maintainAspectRatio: false,
+      responsive: true, maintainAspectRatio: false,
+      layout: { padding: { top: 26, right: 6 } },
       interaction: { mode: 'nearest', intersect: true },
       plugins: {
-        legend: { position: 'bottom', labels: { boxWidth: 9, boxHeight: 9, usePointStyle: true, color: '#4a5462', font: { size: 11.5 } } },
+        legend: {
+          position: 'bottom',
+          labels: {
+            boxWidth: 7, boxHeight: 7, padding: 9,
+            filter: item => !/^(최근|최고) /.test(item.text)
+          }
+        },
         tooltip: {
           callbacks: {
             title: items => {
               const it = items[0];
-              if (it.dataset.type === 'scatter') {
+              if (it.dataset.type === 'scatter' && it.raw.meta) {
                 const m = it.raw.meta;
-                return `${m.date} · ${m.area}㎡(${m.m2}㎡) · ${m.floor}층`;
+                return `${m.date} · ${m.area}㎡ · ${m.floor}층`;
               }
-              return `${decToLabel(it.raw.x)} 분기`;
+              return it.raw.q ? `${it.raw.q} 분기` : decToLabel(it.raw.x);
             },
             label: it => {
-              if (it.dataset.type === 'scatter') {
+              if (it.dataset.type === 'scatter' && it.raw.meta) {
                 const m = it.raw.meta;
-                return `${eok(m.price)} (평당 ${perPyeong(m.price, m.m2).toLocaleString()}만)${m.type === '직거래' ? ' · 직거래' : ''}`;
+                return `${eok(m.price)} · 평당 ${perPyeong(m.price, m.m2).toLocaleString()}만${m.type === '직거래' ? ' · 직거래' : ''}`;
               }
               return `중위 ${eok(it.raw.y)} (${it.raw.n}건)`;
             }
@@ -177,182 +346,531 @@ function buildSalesChart() {
       scales: {
         x: {
           type: 'linear', min: 2023.7, max: 2027.0,
-          grid: { color: GRID }, ticks: { color: TICK, stepSize: 0.5, callback: v => tickYear(v), font: { size: 11 } },
-          title: { display: false }
+          grid: { color: C.grid, drawTicks: false },
+          border: { display: false },
+          ticks: {
+            stepSize: 0.5, color: C.ink3, font: { size: 9.5 }, padding: 4,
+            callback: v => { const y = Math.floor(v + 1e-9); const mo = Math.round((v - y) * 12) + 1; return `${String(y).slice(2)}.${String(clamp(mo, 1, 12)).padStart(2, '0')}`; }
+          }
         },
         y: {
-          grid: { color: GRID }, ticks: { color: TICK, callback: v => (v / 10000).toFixed(1) + '억', font: { size: 11 } },
-          suggestedMin: 90000, suggestedMax: 155000
+          min: yMin, max: yMax,
+          grid: { color: C.grid, drawTicks: false },
+          border: { display: false },
+          ticks: { color: C.ink3, font: { size: 9.5 }, padding: 6, callback: v => (v / 10000).toFixed(0) + '억' }
         }
       }
-    }
+    },
+    plugins: [markerPlugin]
   });
+
+  document.getElementById('sales-foot').textContent =
+    `${area === 'all' ? '전체' : area + '㎡'} ${all.length}건 · 점=실거래, 선=분기 중위`;
 }
 
-function decToLabel(x) {
-  const y = Math.floor(x + 1e-9);
-  const mo = Math.round((x - y) * 12) + 1;
-  return `${y} ${Math.min(12, Math.max(1, mo))}월`;
-}
+/* ---------------- ② 매매·전세·갭 ---------------- */
+function buildGap() {
+  const quarters = M.quarters;
+  const labels = quarters.map(k => k.slice(2).replace('Q', 'Q'));
+  const saleMed = quarters.map(k => (M.sQ[k] ? median(M.sQ[k]) : null));
+  const jeonseMed = quarters.map(k => (M.jQ[k] ? median(M.jQ[k]) : null));
+  const gaps = quarters.map((k, i) => (saleMed[i] && jeonseMed[i] ? Math.round(saleMed[i] - jeonseMed[i]) : null));
 
-function buildGapChart() {
-  const s84 = DATA.sales.filter(s => s.area === 84);
-  const j84 = DATA.rents.filter(r => r.area === 84 && r.kind === '전세' && !r.renewed);
+  const vals = [...saleMed, ...jeonseMed].filter(v => v);
+  const yMin = Math.floor((Math.min(...vals) - 8000) / 10000) * 10000;
+  const yMax = Math.ceil((Math.max(...vals) + 6000) / 10000) * 10000;
 
-  const sQ = {};
-  s84.forEach(s => (sQ[qKey(s.date)] = sQ[qKey(s.date)] || []).push(s.price));
-  const jQ = {};
-  j84.forEach(r => (jQ[qKey(r.date)] = jQ[qKey(r.date)] || []).push(r.deposit));
+  const YW = 42;   // y축 고정 폭 → 두 차트의 x축 정렬
 
-  const allQ = Array.from(new Set([...Object.keys(sQ), ...Object.keys(jQ)])).sort();
-  const labels = allQ.map(k => { const [y, q] = k.split('Q'); return `${y.slice(2)}Q${q}`; });
-  const saleMed = allQ.map(k => (sQ[k] ? median(sQ[k]) : null));
-  const jeonseMed = allQ.map(k => (jQ[k] && jQ[k].length >= 1 ? median(jQ[k]) : null));
-  const gap = allQ.map((k, i) => (saleMed[i] && jeonseMed[i] ? Math.round(saleMed[i] - jeonseMed[i]) : null));
+  destroy('gap'); destroy('gapbar');
 
-  const ctx = document.getElementById('chart-gap');
-  if (chartGap) chartGap.destroy();
-  chartGap = new Chart(ctx, {
-    type: 'bar',
+  charts.gap = new Chart(document.getElementById('chart-gap'), {
     data: {
       labels,
       datasets: [
-        { type: 'bar', label: '갭', data: gap, backgroundColor: 'rgba(138,109,59,.22)', borderColor: 'rgba(138,109,59,.5)', borderWidth: 1, yAxisID: 'y', order: 3, barPercentage: .6 },
-        { type: 'line', label: '매매 중위 (84㎡)', data: saleMed, borderColor: '#c0392b', backgroundColor: '#c0392b', borderWidth: 2.4, tension: .25, pointRadius: 3, spanGaps: true, yAxisID: 'y', order: 1 },
-        { type: 'line', label: '전세 중위 (84㎡ 신규)', data: jeonseMed, borderColor: '#8a6d3b', backgroundColor: '#8a6d3b', borderWidth: 2.2, borderDash: [5, 4], tension: .25, pointRadius: 3, spanGaps: true, yAxisID: 'y', order: 2 }
+        {
+          type: 'line', label: '매매 중위', data: saleMed,
+          borderColor: C.em, backgroundColor: C.em, borderWidth: 2,
+          tension: .3, pointRadius: 2.5, pointHoverRadius: 5, spanGaps: true
+        },
+        {
+          type: 'line', label: '전세 중위', data: jeonseMed,
+          borderColor: C.cy, backgroundColor: 'rgba(34,211,238,.12)', borderWidth: 1.8,
+          borderDash: [4, 3], tension: .3, pointRadius: 2.5, pointHoverRadius: 5,
+          spanGaps: true, fill: '-1'
+        }
       ]
     },
     options: {
       responsive: true, maintainAspectRatio: false,
+      layout: { padding: { top: 4, right: 6, left: 0 } },
       interaction: { mode: 'index', intersect: false },
       plugins: {
-        legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, color: '#4a5462', font: { size: 11.5 } } },
+        legend: { display: false },
         tooltip: {
           callbacks: {
-            label: it => `${it.dataset.label}: ${it.raw === null ? '-' : eok(it.raw)}`
+            title: items => `${items[0].label} 분기`,
+            label: it => `${it.dataset.label} ${it.raw === null ? '—' : eok(it.raw)}`,
+            afterBody: items => {
+              const i = items[0].dataIndex;
+              return gaps[i] ? `갭 ${eok(gaps[i])}` : '';
+            }
           }
         }
       },
       scales: {
-        x: { grid: { display: false }, ticks: { color: TICK, font: { size: 11 }, maxRotation: 0, autoSkipPadding: 8 } },
+        x: { display: false, grid: { display: false } },
         y: {
-          beginAtZero: true, grid: { color: GRID },
-          ticks: { color: TICK, callback: v => (v / 10000).toFixed(0) + '억', font: { size: 11 } },
-          suggestedMax: 160000
+          min: yMin, max: yMax,
+          afterFit: s => { s.width = YW; },
+          grid: { color: C.grid, drawTicks: false },
+          border: { display: false },
+          ticks: { color: C.ink3, font: { size: 9.5 }, padding: 4, callback: v => (v / 10000).toFixed(0) + '억' }
         }
+      }
+    }
+  });
+
+  charts.gapbar = new Chart(document.getElementById('chart-gapbar'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: '갭', data: gaps,
+        backgroundColor: 'rgba(251,113,133,.42)',
+        hoverBackgroundColor: 'rgba(251,113,133,.75)',
+        borderColor: 'rgba(251,113,133,.55)', borderWidth: 1,
+        borderRadius: 3, barPercentage: .62, categoryPercentage: .9
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      layout: { padding: { left: YW, right: 6 } },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { title: items => `${items[0].label} 갭`, label: it => (it.raw === null ? '—' : eok(it.raw)) } }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: { color: C.ink3, font: { size: 9 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8, padding: 2 }
+        },
+        y: { display: false, beginAtZero: true, max: Math.max(...gaps.filter(g => g)) * 1.15 }
       }
     }
   });
 }
 
-/* ---------- tables ---------- */
+/* ---------------- ③ 호가 vs 실거래 레인지 ---------------- */
+function buildRange() {
+  const { latest, hi, lo, mk } = M;
+  const labels = ['호가 84㎡', '실거래 84㎡'];
+  const lo1 = Math.min(lo.price, hi.price) - 0;
+  const minAxis = Math.floor((Math.min(mk.listing_84_min, lo1) - 2000) / 5000) * 5000;
+  const maxAxis = Math.ceil((mk.listing_84_max + 2000) / 5000) * 5000;
+
+  destroy('range');
+  charts.range = new Chart(document.getElementById('chart-range'), {
+    data: {
+      labels,
+      datasets: [
+        {
+          type: 'bar', label: '범위',
+          data: [[mk.listing_84_min, mk.listing_84_max], [lo1, hi.price]],
+          backgroundColor: ['rgba(251,191,36,.20)', 'rgba(52,211,153,.20)'],
+          borderColor: [C.am, C.em], borderWidth: 1.2,
+          borderRadius: 7, barThickness: 24
+        },
+        {
+          type: 'scatter', label: '호가 중간',
+          data: [{ x: mk.listing_84_median, y: 0 }],
+          backgroundColor: C.am, borderColor: '#ffffff', borderWidth: 1.5,
+          pointRadius: 4.5, pointHoverRadius: 6
+        },
+        {
+          type: 'scatter', label: '최근 실거래',
+          data: [{ x: latest.price, y: 1 }],
+          backgroundColor: C.em, borderColor: '#ffffff', borderWidth: 1.5,
+          pointRadius: 4.5, pointHoverRadius: 6,
+          markerText: ['최근 ' + eokShort(latest.price)], markerColor: C.em
+        }
+      ]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      layout: { padding: { top: 18, right: 10 } },
+      interaction: { mode: 'nearest', intersect: true, axis: 'y' },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: items => items[0].label,
+            label: it => {
+              if (it.dataset.type === 'bar') {
+                const [a, b] = it.raw;
+                return `${eok(a)} ~ ${eok(b)}`;
+              }
+              return `${it.dataset.label} ${eok(it.raw.x)}`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          min: minAxis, max: maxAxis,
+          grid: { color: C.grid, drawTicks: false },
+          border: { display: false },
+          ticks: { color: C.ink3, font: { size: 9.5 }, padding: 4, callback: v => (v / 10000).toFixed(0) + '억' }
+        },
+        y: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: { color: C.ink2, font: { size: 10.5 }, padding: 2 }
+        }
+      }
+    },
+    plugins: [markerPlugin]
+  });
+
+  const diff = mk.listing_84_median - latest.price;
+  document.getElementById('gap-badge').textContent = `호가 +${eokShort(diff)}`;
+  document.getElementById('range-foot').textContent = `호가 ${mk.listing_84_count}건 · 실거래 ${M.y84.length}건/1년`;
+}
+
+/* ---------------- ④ 인근 84㎡ ---------------- */
+function shortName(n) {
+  if (n.includes('이 단지')) return '이 단지';
+  return n.replace('판교', '').replace('단지', '');
+}
+
+function buildPeers() {
+  const rows = DATA.peers.slice().sort((a, b) => a.price - b.price);
+  const isSelf = p => p.name.includes('이 단지');
+  const xMin = Math.floor((Math.min(...rows.map(r => r.price)) - 4000) / 5000) * 5000;
+
+  destroy('peers');
+  charts.peers = new Chart(document.getElementById('chart-peers'), {
+    type: 'bar',
+    data: {
+      labels: rows.map(r => shortName(r.name)),
+      datasets: [{
+        data: rows.map(r => r.price),
+        backgroundColor: rows.map(r => (isSelf(r) ? 'rgba(52,211,153,.90)' : 'rgba(120,148,175,.30)')),
+        hoverBackgroundColor: rows.map(r => (isSelf(r) ? 'rgba(52,211,153,1)' : 'rgba(120,148,175,.55)')),
+        borderColor: rows.map(r => (isSelf(r) ? C.em : 'rgba(255,255,255,.10)')),
+        borderWidth: 1, borderRadius: 5, barThickness: 18,
+        valueLabels: rows.map(r => eokShort(r.price)),
+        labelColor: C.ink2
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      layout: { padding: { top: 2, right: 44 } },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: items => rows[items[0].dataIndex].name,
+            label: it => {
+              const r = rows[it.dataIndex];
+              return [`${eok(r.price)} · ${r.area}㎡`, `평당 ${r.per_pyeong.toLocaleString()}만 · ${r.household}세대`];
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          min: xMin, max: Math.max(...rows.map(r => r.price)) + 7000,
+          grid: { color: C.grid, drawTicks: false },
+          border: { display: false },
+          ticks: { color: C.ink3, font: { size: 9 }, padding: 3, callback: v => (v / 10000).toFixed(1) + '억', maxTicksLimit: 5 }
+        },
+        y: {
+          grid: { display: false }, border: { display: false },
+          ticks: { color: C.ink2, font: { size: 10 }, padding: 2 }
+        }
+      }
+    },
+    plugins: [valueLabelPlugin]
+  });
+
+  const self = M.self, apt = M.apt;
+  document.getElementById('peer-badge').textContent = apt ? `A2 ${pct(self.price, apt.price)}` : '84㎡';
+  document.getElementById('peer-badge').className = 'badge vi';
+}
+
+/* ---------------- ⑤-a 소화기간 ---------------- */
+function buildClear() {
+  const { mk, clearRatio } = M;
+  destroy('clear');
+  charts.clear = new Chart(document.getElementById('chart-clear'), {
+    type: 'bar',
+    data: {
+      labels: ['분당 평균', '이 단지'],
+      datasets: [{
+        data: [mk.bundang_avg_months_to_clear, mk.months_to_clear],
+        backgroundColor: ['rgba(120,148,175,.28)', 'rgba(251,113,133,.55)'],
+        hoverBackgroundColor: ['rgba(120,148,175,.5)', 'rgba(251,113,133,.85)'],
+        borderColor: ['rgba(255,255,255,.10)', 'rgba(251,113,133,.9)'], borderWidth: 1,
+        borderRadius: 5, barThickness: 20,
+        valueLabels: [`${mk.bundang_avg_months_to_clear}개월`, `${mk.months_to_clear}개월`],
+        labelColor: C.ink2
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      layout: { padding: { right: 40 } },
+      interaction: { mode: 'nearest', intersect: true },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: it => `${it.label} ${it.formattedValue}개월` } }
+      },
+      scales: {
+        x: { display: false, beginAtZero: true, max: mk.months_to_clear * 1.25 },
+        y: { grid: { display: false }, border: { display: false }, ticks: { color: C.ink2, font: { size: 10.5 } } }
+      }
+    },
+    plugins: [valueLabelPlugin]
+  });
+  document.getElementById('clear-badge').textContent = `분당 ${clearRatio.toFixed(1)}배`;
+  document.getElementById('clear-foot').textContent = `매물 ${mk.listing_count_total}건 · 최근 6개월 거래 속도 기준`;
+}
+
+/* ---------------- ⑤-b 층별 분포 ---------------- */
+function buildFloor() {
+  const rows = M.floors.filter(f => f.n > 0);
+  const labels = rows.map(f => `${f.floor}층`);
+  const colors = rows.map(f => (f.floor === 1 ? 'rgba(251,191,36,.85)' : 'rgba(52,211,153,.55)'));
+  const borders = rows.map(f => (f.floor === 1 ? C.am : 'rgba(52,211,153,.9)'));
+
+  destroy('floor');
+  charts.floor = new Chart(document.getElementById('chart-floor'), {
+    data: {
+      labels,
+      datasets: [{
+        type: 'bar', label: '최고가', data: rows.map(f => f.max),
+        backgroundColor: colors, borderColor: borders, borderWidth: 1,
+        borderRadius: 5, barPercentage: .62, order: 2
+      }, {
+        type: 'line', label: '중위', data: rows.map(f => f.med),
+        borderColor: 'rgba(232,238,245,.55)', borderWidth: 1.2, borderDash: [3, 3],
+        pointRadius: 2.5, pointBackgroundColor: 'rgba(232,238,245,.8)', tension: .2, order: 1
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      layout: { padding: { top: 6 } },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: it => `${it.dataset.label} ${eok(it.raw)}`
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, border: { display: false }, ticks: { color: C.ink2, font: { size: 10 } } },
+        y: {
+          min: Math.floor((Math.min(...rows.map(f => f.med)) - 6000) / 5000) * 5000,
+          grid: { color: C.grid, drawTicks: false }, border: { display: false },
+          ticks: { color: C.ink3, font: { size: 9 }, padding: 3, maxTicksLimit: 4, callback: v => (v / 10000).toFixed(1) + '억' }
+        }
+      }
+    }
+  });
+
+  const f1 = rows.find(f => f.floor === 1);
+  if (f1 && f1.max) document.getElementById('floor-badge').textContent = `1층 ${eokShort(f1.max)}`;
+}
+
+/* ---------------- ⑥ 체크포인트 ---------------- */
+const ICON = {
+  layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 14l9 5 9-5"/></svg>',
+  scale: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M5 8h14"/><path d="M7 8 4 15h6L7 8Z"/><path d="M17 8l-3 7h6l-3-7Z"/></svg>',
+  train: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 10h14M9 19l-2 2M15 19l2 2"/></svg>',
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10 12 4l8 6v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9Z"/><path d="M9 20v-6h6v6"/></svg>',
+  bank: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6"/><path d="M5 10v9h14v-9"/><path d="M9 19v-5h6v5"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M9 12h6M9 16h6"/></svg>'
+};
+
+function buildMatrix() {
+  const { mk, self, apt, peak } = M;
+  const far = DATA.complex.far;
+  const aptDiff = apt ? ((self.price - apt.price) / apt.price) * 100 : null;
+
+  const items = [
+    { tone: 'good', icon: 'layers', h: '저층 테라스', d: `용적률 ${far} · 4층 16동` },
+    { tone: 'good', icon: 'scale', h: `대장동 아파트 ${aptDiff === null ? '' : (aptDiff >= 0 ? '+' : '−') + Math.abs(aptDiff).toFixed(1) + '%'}`, d: apt ? `A2 ${eokShort(apt.price)} 대비` : '84㎡ 비교' },
+    { tone: 'good', icon: 'train', h: '경기남부광역철도', d: '공청회안 반영 · 역 미정' },
+    { tone: 'risk', icon: 'home', h: '연립주택', d: '매수 시 무주택 상실' },
+    { tone: 'risk', icon: 'bank', h: '기타주택 LTV 65%', d: '아파트 70% 대비 −5%p' },
+    { tone: 'risk hi', icon: 'clock', h: `소화 ${mk.months_to_clear}개월`, d: `분당 평균 ${M.clearRatio.toFixed(1)}배` },
+    { tone: 'risk', icon: 'doc', h: `전세 만기 ${M.expireCount || 12}건`, d: '2027.09~11 집중' },
+    { tone: 'risk hi', icon: 'doc', h: '토지거래허가', d: '별표 지번 확인 필요' }
+  ];
+
+  document.getElementById('matrix').innerHTML = items.map(i => `
+    <div class="check ${i.tone === 'good' ? '' : i.tone}">
+      <div class="ic">${ICON[i.icon]}</div>
+      <div class="tx"><div class="h">${i.h}</div><div class="d">${i.d}</div></div>
+    </div>`).join('');
+}
+
+/* ---------------- 스펙 · 접근성 ---------------- */
+function buildSpec() {
+  const c = DATA.complex;
+  const specs = [
+    ['세대', `${c.household}`],
+    ['동·층', `${c.buildings}동 · 4층`],
+    ['용적률', c.far],
+    ['건폐율', c.bcr],
+    ['주차', '1.42대/세대'],
+    ['관리비', `${(c.mgmt_fee_monthly_avg / 10000).toFixed(1)}만`]
+  ];
+  document.getElementById('spec-grid').innerHTML = specs.map(([k, v]) =>
+    `<div class="spec"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('');
+
+  const maxMin = Math.max(...DATA.transit.map(t => t.minutes));
+  document.getElementById('transit-list').innerHTML = DATA.transit.map(t => {
+    const name = t.to.replace(/\(.*?\)/, '').trim() + (t.mode.includes('자가용') ? ' · 차' : ' · 버스');
+    const w = clamp((t.minutes / (maxMin * 1.15)) * 100, 8, 100);
+    return `<div class="tr">
+      <span class="t" title="${t.to} · ${t.mode}">${name}</span>
+      <span class="bar"><i style="width:${w}%"></i></span>
+      <span class="n">${t.minutes}분</span>
+    </div>`;
+  }).join('');
+}
+
+/* ---------------- 테이블 ---------------- */
+const PAGE = 10;
+
 function renderTable() {
   const head = document.querySelector('#deal-table thead');
   const body = document.querySelector('#deal-table tbody');
+  const more = document.getElementById('deal-more');
   const area = state.tableArea;
   const keep = r => area === 'all' || r.area === Number(area);
-  let rows = [], htmlHead = '', count = 0;
+  let rows = [];
+  let htmlHead = '';
 
-  if (state.tableTab === 'sale') {
-    htmlHead = `<tr><th>계약일</th><th class="num">전용면적</th><th class="num">층</th><th class="num">거래금액</th><th class="num">평당가</th><th>구분</th></tr>`;
-    rows = DATA.sales.filter(keep).slice().sort((a, b) => b.date.localeCompare(a.date));
-    count = rows.length;
-    body.innerHTML = rows.map(r => `
-      <tr class="${r.date >= '2026-09-01' ? 'new' : ''}">
+  if (state.tab === 'sale') {
+    htmlHead = `<tr><th>계약일</th><th class="num">전용</th><th class="num">층</th><th class="num">거래가</th><th class="num">평당</th><th>구분</th></tr>`;
+    rows = M.sales.filter(keep).slice().sort((a, b) => b.date.localeCompare(a.date));
+    body.innerHTML = visible(rows).map(r => `
+      <tr>
         <td>${r.date}</td>
-        <td class="num">${r.area}㎡ <span style="color:var(--ink-3)">(${fmtM2(r.m2)}㎡)</span></td>
+        <td class="num">${r.area}㎡ <span class="m2">${r.m2.toFixed(1)}</span></td>
         <td class="num">${r.floor}</td>
         <td class="num"><b>${eok(r.price)}</b></td>
         <td class="num">${perPyeong(r.price, r.m2).toLocaleString()}만</td>
-        <td>${r.type === '직거래' ? '<span class="tag">직거래</span>' : '<span class="tag">중개</span>'}</td>
+        <td><span class="tag">${r.type === '직거래' ? '직거래' : '중개'}</span></td>
       </tr>`).join('');
   } else {
-    htmlHead = `<tr><th>계약일</th><th class="num">전용면적</th><th class="num">층</th><th>유형</th><th class="num">보증금</th><th class="num">월세</th></tr>`;
+    htmlHead = `<tr><th>계약일</th><th class="num">전용</th><th class="num">층</th><th>유형</th><th class="num">보증금</th><th class="num">월세</th></tr>`;
     rows = DATA.rents.filter(keep).slice().sort((a, b) => b.date.localeCompare(a.date));
-    count = rows.length;
-    body.innerHTML = rows.map(r => `
+    body.innerHTML = visible(rows).map(r => `
       <tr>
         <td>${r.date}</td>
-        <td class="num">${r.area}㎡ <span style="color:var(--ink-3)">(${fmtM2(r.m2)}㎡)</span></td>
+        <td class="num">${r.area}㎡ <span class="m2">${r.m2.toFixed(1)}</span></td>
         <td class="num">${r.floor}</td>
         <td><span class="tag ${r.kind === '전세' ? 'jeonse' : 'wolse'}">${r.kind}</span>${r.renewed ? ' <span class="tag renew">갱신</span>' : ''}</td>
         <td class="num"><b>${eok(r.deposit)}</b></td>
-        <td class="num">${r.monthly ? r.monthly.toLocaleString() + '만' : '-'}</td>
+        <td class="num">${r.monthly ? r.monthly + '만' : '—'}</td>
       </tr>`).join('');
   }
   head.innerHTML = htmlHead;
+
+  const shown = Math.min(rows.length, state.expanded ? rows.length : PAGE);
   document.getElementById('deal-count').textContent =
-    `${state.tableTab === 'sale' ? '매매' : '전월세'} ${count}건 · 최신순${state.tableArea !== 'all' ? ' · ' + state.tableArea + '㎡' : ''}`;
+    `${state.tab === 'sale' ? '매매' : '전월세'} ${rows.length}건 · ${shown}건 표시`;
+
+  if (rows.length > PAGE) {
+    more.hidden = false;
+    more.textContent = state.expanded ? '접기' : `전체 보기 (${rows.length}건)`;
+  } else {
+    more.hidden = true;
+  }
 }
 
-function renderPeers() {
-  const tb = document.querySelector('#peer-table tbody');
-  tb.innerHTML = DATA.peers.map(p => `
-    <tr${p.name.includes('이 단지') ? ' style="background:#f6fbf9"' : ''}>
-      <td><b>${p.name}</b></td>
-      <td>${p.type}</td>
-      <td class="num">${p.household.toLocaleString()}</td>
-      <td>${p.area}㎡</td>
-      <td class="num">${eok(p.price)}</td>
-      <td class="num">${p.per_pyeong.toLocaleString()}만</td>
-      <td>${p.date}</td>
-      <td class="num">${p.floor}</td>
-    </tr>`).join('');
-}
+function visible(rows) { return state.expanded ? rows : rows.slice(0, PAGE); }
 
+/* ---------------- 메타 ---------------- */
 function renderMeta() {
+  const c = DATA.complex;
   document.getElementById('chip-updated').textContent = DATA.meta.updated;
-  document.getElementById('chip-info').textContent =
-    `${DATA.complex.household}세대 · ${DATA.complex.buildings}개 동 · ${DATA.complex.approval.slice(0, 7)} 준공`;
-  document.getElementById('page-addr').textContent = `${DATA.meta.address} · ${DATA.meta.jibun}`;
+  document.getElementById('head-sub').textContent = `${DATA.meta.address.replace('경기 ', '')}`;
+  document.getElementById('head-spec').textContent = `${c.household}세대 · ${c.buildings}동 4층 · ${c.approval.slice(0, 4)}.${c.approval.slice(5, 7)} 준공`;
   document.getElementById('naver-link').href = DATA.meta.naver_map;
-
   document.getElementById('source-list').innerHTML = DATA.meta.verified_sources.map(s => `<li>${s}</li>`).join('');
   document.getElementById('foot-notes').innerHTML = DATA.meta.notes.map(n => `<div>· ${n}</div>`).join('');
 }
 
-/* ---------- events ---------- */
+/* ---------------- 이벤트 ---------------- */
 function bind() {
-  document.querySelectorAll('#area-filter button').forEach(b => {
-    b.addEventListener('click', () => {
-      state.saleArea = b.dataset.area;
-      document.querySelectorAll('#area-filter button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
-      buildSalesChart();
-    });
-  });
-  document.querySelectorAll('#deal-area-filter button').forEach(b => {
-    b.addEventListener('click', () => {
-      state.tableArea = b.dataset.area;
-      document.querySelectorAll('#deal-area-filter button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
-      renderTable();
-    });
-  });
-  document.querySelectorAll('#deal-tabs button').forEach(b => {
-    b.addEventListener('click', () => {
-      state.tableTab = b.dataset.tab;
-      document.querySelectorAll('#deal-tabs button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
-      renderTable();
-    });
+  document.querySelectorAll('#area-filter button').forEach(b => b.addEventListener('click', () => {
+    state.saleArea = b.dataset.area;
+    document.querySelectorAll('#area-filter button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    if (window.Chart) buildSales();
+  }));
+
+  document.querySelectorAll('#deal-area-filter button').forEach(b => b.addEventListener('click', () => {
+    state.tableArea = b.dataset.area;
+    state.expanded = false;
+    document.querySelectorAll('#deal-area-filter button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    renderTable();
+  }));
+
+  document.querySelectorAll('#deal-tabs button').forEach(b => b.addEventListener('click', () => {
+    state.tab = b.dataset.tab;
+    state.expanded = false;
+    document.querySelectorAll('#deal-tabs button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    renderTable();
+  }));
+
+  document.getElementById('deal-more').addEventListener('click', () => {
+    state.expanded = !state.expanded;
+    renderTable();
   });
 }
 
-/* ---------- boot ---------- */
+/* ---------------- boot ---------------- */
 async function boot() {
   try {
     const res = await fetch('data.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error(res.status);
     DATA = await res.json();
   } catch (e) {
-    document.querySelector('.wrap').insertAdjacentHTML('afterbegin',
-      '<div class="card" style="border-color:#c0392b;color:#a5271a">data.json 을 불러오지 못했습니다. 로컬에서 열었다면 간단한 서버(예: python3 -m http.server)로 열어 주세요.</div>');
+    document.querySelector('main').insertAdjacentHTML('afterbegin',
+      '<div class="tile" style="border-color:rgba(251,113,133,.4);color:#fda4af">data.json 을 불러오지 못했습니다. 로컬에서 열었다면 간단한 서버로 열어 주세요.</div>');
     return;
   }
+  derive();
   renderMeta();
-  buildKpi();
-  buildSalesChart();
-  buildGapChart();
+  kpiHTML();
+  buildMatrix();
+  buildSpec();
   renderTable();
-  renderPeers();
   bind();
+
+  if (window.Chart) {
+    chartDefaults();
+    buildSales();
+    buildGap();
+    buildRange();
+    buildPeers();
+    buildClear();
+    buildFloor();
+    // 가로 오버플로 방지: 차트 재계산
+    window.addEventListener('resize', () => {
+      Object.values(charts).forEach(c => c && c.resize());
+    });
+  }
 }
 
 boot();
