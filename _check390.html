@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>390px 검증</title>
+<style>
+  html,body { margin:0; background:#111; font-family:monospace; color:#ddd; }
+  #frame { width:390px; height:2600px; border:0; display:block; background:#07090c; }
+  #report { padding:8px; font-size:12px; white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<iframe id="frame" src="https://hhhback.github.io/dev-tools/seoul-hotel-wedding/"></iframe>
+<div id="report">waiting…</div>
+<script>
+  const f = document.getElementById('frame');
+  f.addEventListener('load', () => {
+    setTimeout(() => {
+      try {
+        const d = f.contentDocument, w = f.contentWindow;
+        const de = d.documentElement;
+        const over = [];
+        d.querySelectorAll('body *').forEach(el => {
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && (r.right > 390.5 || r.left < -0.5)) {
+            over.push(el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : '') + ' [' + Math.round(r.left) + '~' + Math.round(r.right) + ']');
+          }
+        });
+        document.getElementById('report').textContent =
+          'innerWidth=' + w.innerWidth +
+          '\nscrollWidth=' + de.scrollWidth +
+          '\nclientWidth=' + de.clientWidth +
+          '\nbody.scrollWidth=' + d.body.scrollWidth +
+          '\nhorizOverflow=' + (de.scrollWidth - de.clientWidth) +
+          '\noverflowEls(' + over.length + ')=' + over.slice(0, 12).join(' | ') +
+          '\ncharts=' + [w.charts && w.charts.compare && 'compare', w.charts && w.charts.guests && 'guests', w.charts && w.charts.mix && 'mix'].filter(Boolean).join(',');
+      } catch (e) {
+        document.getElementById('report').textContent = 'ERR ' + e;
+      }
+    }, 2500);
+  });
+</script>
+</body>
+</html>
