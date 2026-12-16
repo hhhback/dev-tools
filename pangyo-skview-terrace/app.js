@@ -43,6 +43,10 @@ function decYear(dateStr) {
   return y + (m - 1) / 12 + (d - 1) / 365;
 }
 function perPyeong(price, m2) { return Math.round(price / (m2 / PYEONG)); }
+function fmtM2(v) {
+  const s = v.toFixed(2);
+  return s.endsWith('0') ? s.slice(0, -1) : s;
+}
 function monthAgo(dateStr, months) {
   const d = new Date(dateStr + 'T00:00:00');
   d.setMonth(d.getMonth() - months);
@@ -73,7 +77,7 @@ function buildKpi() {
     { hero: true, label: '84㎡ 최근 실거래', value: eok(latest.price), meta: `${latest.date} · ${latest.floor}층 · 평당 ${perPyeong(latest.price, latest.m2).toLocaleString()}만` },
     { label: '최근 1년 최고 / 최저', value: `${eokShort(hi.price)} / ${eokShort(lo.price)}`, meta: `${hi.date} / ${lo.date} · 84㎡` },
     { label: '최근 1년 중위 (84㎡)', value: eok(med84), meta: `${y84.length}건 · 범위 ${eok(lo.price)}~${eok(hi.price)}` },
-    { label: '3년 상승률', value: pct(latest.price, first.price), meta: `${eok(first.price)} (${first.date}) → ${eok(latest.price)}`, delta: latest.price - first.price },
+    { label: '3년 상승률', value: pct(latest.price, first.price), meta: `${first.date} ${eokShort(first.price)} → ${eokShort(latest.price)}`, delta: latest.price - first.price },
     { label: '전세 중위 (84㎡ 신규)', value: eok(jeonseMed), meta: `최근 12개월 ${j84.length}건 · 갱신 제외` },
     { label: '전세가율 / 갭', value: `${ratio.toFixed(1)}%`, meta: `갭 ${eok(gap)}`, },
     { label: '84㎡ 매물 호가', value: `${eokShort(m.listing_84_min)}~${eokShort(m.listing_84_max)}`, meta: `${m.listing_84_count}건 · 중간 ${eok(m.listing_84_median)} · ${m.as_of}` },
@@ -257,7 +261,7 @@ function renderTable() {
     body.innerHTML = rows.map(r => `
       <tr class="${r.date >= '2026-09-01' ? 'new' : ''}">
         <td>${r.date}</td>
-        <td class="num">${r.area}㎡ <span style="color:var(--ink-3)">(${r.m2}㎡)</span></td>
+        <td class="num">${r.area}㎡ <span style="color:var(--ink-3)">(${fmtM2(r.m2)}㎡)</span></td>
         <td class="num">${r.floor}</td>
         <td class="num"><b>${eok(r.price)}</b></td>
         <td class="num">${perPyeong(r.price, r.m2).toLocaleString()}만</td>
@@ -270,7 +274,7 @@ function renderTable() {
     body.innerHTML = rows.map(r => `
       <tr>
         <td>${r.date}</td>
-        <td class="num">${r.area}㎡ <span style="color:var(--ink-3)">(${r.m2}㎡)</span></td>
+        <td class="num">${r.area}㎡ <span style="color:var(--ink-3)">(${fmtM2(r.m2)}㎡)</span></td>
         <td class="num">${r.floor}</td>
         <td><span class="tag ${r.kind === '전세' ? 'jeonse' : 'wolse'}">${r.kind}</span>${r.renewed ? ' <span class="tag renew">갱신</span>' : ''}</td>
         <td class="num"><b>${eok(r.deposit)}</b></td>
