@@ -1300,7 +1300,7 @@ function buildJeonseFund(j) {
     options: {
       indexAxis: 'y',
       responsive: true, maintainAspectRatio: false,
-      layout: { padding: { top: 13, right: 10 } },
+      layout: { padding: { top: 13, right: 36 } },
       interaction: { mode: 'index', intersect: false, axis: 'y' },
       plugins: {
         legend: { display: false },
@@ -1323,7 +1323,7 @@ function buildJeonseFund(j) {
           afterBuildTicks: fixedTicks(20000),
           grid: { color: C.grid, drawTicks: false },
           border: { display: false },
-          ticks: { color: C.ink3, font: { size: 9 }, padding: 3, callback: v => (v === 0 ? '0' : eokShort(v, 0)), maxTicksLimit: 7 }
+          ticks: { color: C.ink3, font: { size: 9 }, padding: 3, callback: v => (v === 0 ? '0' : eokShort(v, 0)), maxTicksLimit: 6 }
         },
         y: {
           stacked: true, grid: { display: false }, border: { display: false },
@@ -1381,6 +1381,10 @@ function buildJeonseRate(j) {
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { display: false },
+        title: j.allowed ? { display: false } : {
+          display: true, align: 'center', text: `${j.p.short} 보증금 ${eokShort(j.p.deposit_max, 0)} 초과 — 전세대출 없음`,
+          color: '#fda4af', font: { size: 11, weight: '700' }, padding: { top: 0, bottom: 4 }
+        },
         tooltip: {
           callbacks: {
             title: items => {
@@ -1442,8 +1446,9 @@ function updateJeonse(redraw) {
   else if (j.p.short === 'HUG/HF') footFund.textContent = `HUG/HF · 수도권 보증금 ${eokShort(j.p.deposit_max, 0)} 이하만 · 최대 ${eokShort(j.p.cap, 0)}(청년·신혼 4.5억)`;
   else footFund.textContent = `1주택자 · 보증 3사 공통 ${eokShort(j.p.cap, 0)} 캡 · 이자는 DSR에 반영`;
 
-  document.getElementById('j-rate-foot').textContent =
-    `만기일시(매달 이자만) · 시중은행 평균 ${Number(JEONSE.rate_avg).toFixed(1)}%(${JEONSE.rate_range ? JEONSE.rate_range.join('~') : '4.0~5.6'}%)`;
+  document.getElementById('j-rate-foot').textContent = j.allowed
+    ? `만기일시(매달 이자만) · 시중은행 평균 ${Number(JEONSE.rate_avg).toFixed(1)}%(${JEONSE.rate_range ? JEONSE.rate_range.join('~') : '4.0~5.6'}%)`
+    : `취급 불가 → SGI 전환 시 월 ${manWon(jeonseCalc(jeonse.deposit, 'sgi', jeonse.rate).interest)}`;
 
   renderCompare();
   if (redraw && simMode === 'rent' && window.Chart) redrawJeonseCharts();
