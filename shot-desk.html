@@ -35,6 +35,7 @@ function measure() {
     document.title = JSON.stringify({ h, sw: d.documentElement.scrollWidth, cw: d.documentElement.clientWidth, over: over.slice(0, 8), charts: Object.keys(window.Chart ? window.Chart.instances : {}).length });
   } catch (err) { document.title = 'ERR ' + err.message; }
 }
+f.src = './pangyo-skview-terrace/index.html?shot=' + W + '&t=' + Date.now();
 f.addEventListener('load', () => { let n = 0; const t = setInterval(() => { measure(); if (++n > 12) clearInterval(t); }, 500); });
 </script>
 </body></html>
