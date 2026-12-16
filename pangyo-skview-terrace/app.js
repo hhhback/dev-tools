@@ -1245,7 +1245,7 @@ function renderJeonseKpis(j) {
   const p = j.p;
   const saveCard = { tone: 'ro', label: '매수 대비 현금 여유', value: eok(save), badge: '생애최초 대비', badgeTone: 'ro', note: `매수 ${eokShort(buy.cashTotal)} − 전세 ${eokShort(j.cash)}` };
   const cards = j.allowed ? [
-    { tone: 'cy', label: '최대 전세대출', value: eok(j.loan), badge: j.capped ? `한도 ${eokShort(p.cap, 0)} 캡` : `보증금 ${j.ratio}%`, badgeTone: 'cy', note: j.capped ? `보증금 ${j.ratio}% ${eokShort(j.byRatio)} → 한도 적용` : `${p.short} · 보증금 ${j.ratio}%` },
+    { tone: 'cy', label: '최대 전세대출', value: eok(j.loan), badge: j.capped ? `한도 ${eokShort(p.cap, 0)} 캡` : `보증금 ${j.ratio}%`, badgeTone: 'cy', note: j.capped ? `보증금 ${j.ratio}% = ${eokShort(j.byRatio)}` : `${p.short} · 보증금 ${j.ratio}%` },
     { tone: 'am', label: '필요 현금 (보증금−대출)', value: eok(j.cash), badge: `${Math.round(j.cash / j.deposit * 100)}%`, badgeTone: 'am', note: `${eokShort(j.deposit)} − 대출 ${eokShort(j.loan)}` },
     { tone: 'em', label: '월 이자 (만기일시)', value: manWon(j.interest), badge: `${Number(j.ratePct).toFixed(1)}%`, badgeTone: 'em', note: `원금 없음 · 대출 ${eokShort(j.loan)}` },
     saveCard
@@ -1449,7 +1449,7 @@ function updateJeonse(redraw) {
   else footFund.textContent = `1주택자 · 보증 3사 공통 ${eokShort(j.p.cap, 0)} 캡 · 이자는 DSR에 반영`;
 
   document.getElementById('j-rate-foot').textContent = j.allowed
-    ? `만기일시(매달 이자만) · 시중은행 평균 ${Number(JEONSE.rate_avg).toFixed(1)}%(${JEONSE.rate_range ? JEONSE.rate_range.join('~') : '4.0~5.6'}%)`
+    ? `만기일시(매달 이자만) · 시중은행 평균 ${Number(JEONSE.rate_avg).toFixed(1)}%(${JEONSE.rate_range ? JEONSE.rate_range.map(v => Number(v).toFixed(1)).join('~') : '4.0~5.6'}%)`
     : `취급 불가 → SGI 전환 시 월 ${manWon(jeonseCalc(jeonse.deposit, 'sgi', jeonse.rate).interest)}`;
 
   renderCompare();
