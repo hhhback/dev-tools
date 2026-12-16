@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>서울 호텔 웨딩 300명 비용 · 예산 대시보드</title>
+<meta name="description" content="서울 주요 호텔 15곳의 하객 300명 결혼식 비용을 식대·대관료·장식비로 나눠 비교하고, 하객 수·옵션·축의금에 따른 실부담액을 계산하는 대시보드. 한국소비자원 참가격 공개 가격 기준, 2026-12-16.">
+<meta name="theme-color" content="#07090c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307090c'/%3E%3Cpath d='M16 24s-8-4.6-8-10a4.4 4.4 0 018-2.6A4.4 4.4 0 0124 14c0 5.4-8 10-8 10z' fill='none' stroke='%2334d399' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css?v=20261217a">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap head">
+    <div>
+      <div class="eyebrow">웨딩홀 예산 대시보드 · 서울 15곳</div>
+      <h1>서울 호텔 웨딩 <em>300명</em> 비용</h1>
+      <div class="head-sub"><span id="head-sub">식대 · 대관료 · 장식비 분해 비교</span><span class="sep">·</span><span id="head-spec">VAT 포함</span></div>
+    </div>
+    <div class="head-side">
+      <a class="ghost" id="src-link" href="#" target="_blank" rel="noopener">참가격 공시 <span class="arr">↗</span></a>
+      <div class="stamp">기준일 <b id="chip-updated">—</b></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- 1. KPI 스트립 -->
+  <section class="kpis" id="kpi-grid" aria-label="핵심 지표"></section>
+
+  <section class="bento">
+
+    <!-- 2. 결혼 비용 시뮬레이터 -->
+    <article class="tile c12 sim" id="sim-tile">
+      <div class="tile-head">
+        <div class="t-title">결혼 비용 시뮬레이터</div>
+        <div class="tier-modes" id="sim-tier" role="group" aria-label="식대 구간">
+          <button type="button" data-tier="min" aria-pressed="true">공시 최저</button>
+          <button type="button" data-tier="mid" aria-pressed="false">중간</button>
+          <button type="button" data-tier="max" aria-pressed="false">성수기 최고</button>
+        </div>
+        <span class="badge cy" id="sim-basis">VAT 포함</span>
+      </div>
+
+      <div class="sim-ctrl">
+        <div class="sim-row">
+          <div class="sim-lab">호텔</div>
+          <div class="sim-body">
+            <div class="select-wrap">
+              <select id="sim-hotel" aria-label="호텔 선택"></select>
+              <span class="sel-arrow">▾</span>
+            </div>
+            <div class="sim-hint" id="sim-hotel-hint"></div>
+          </div>
+        </div>
+
+        <div class="sim-row">
+          <div class="sim-lab">하객 수</div>
+          <div class="sim-body">
+            <div class="sim-price-row">
+              <b id="sim-guest-val">300명</b>
+              <span id="sim-guest-sub">보증 300명 기준</span>
+            </div>
+            <input type="range" id="sim-guests" min="150" max="400" step="10" value="300" aria-label="하객 수">
+            <div class="sim-scale"><span>150명</span><span id="guarantee-mark">보증 300명</span><span>400명</span></div>
+            <div class="chips" id="sim-guest-presets"></div>
+          </div>
+        </div>
+
+        <div class="sim-row">
+          <div class="sim-lab">추가 비용</div>
+          <div class="sim-body">
+            <div class="chips" id="sim-options">
+              <button type="button" data-opt="drink" aria-pressed="false">음주류 <i id="drink-label">1인 1.2만</i></button>
+              <button type="button" data-opt="sdm" aria-pressed="false">스드메·본식스냅 <i>+500만</i></button>
+              <button type="button" data-opt="staging" aria-pressed="false">연출·폐백 등 <i>+300만</i></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sim-row">
+          <div class="sim-lab">축의금 상쇄</div>
+          <div class="sim-body">
+            <div class="chips" id="sim-gift"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sim-kpis" id="sim-kpis"></div>
+
+      <div class="sim-charts">
+        <div class="sim-chart">
+          <div class="sub-head">
+            <div class="sub-title">하객 수별 총액</div>
+            <div class="legend-inline">
+              <span><i class="dot em"></i>선택 안</span>
+              <span><i class="dot ro"></i>기본 견적</span>
+            </div>
+          </div>
+          <div class="chart-box h230"><canvas id="chart-guests"></canvas></div>
+          <div class="tile-foot" id="guest-foot"></div>
+        </div>
+        <div class="sim-chart">
+          <div class="sub-head">
+            <div class="sub-title">총예산 구성</div>
+            <div class="legend-inline">
+              <span><i class="dot cy"></i>식대</span>
+              <span><i class="dot em"></i>대관</span>
+              <span><i class="dot am"></i>장식</span>
+              <span><i class="dot vi"></i>추가</span>
+            </div>
+          </div>
+          <div class="chart-box h230"><canvas id="chart-mix"></canvas></div>
+          <div class="tile-foot" id="mix-foot"></div>
+        </div>
+      </div>
+      <div class="tile-foot" id="sim-foot"></div>
+    </article>
+
+    <!-- 3. 15개 호텔 300명 비교 -->
+    <article class="tile c12">
+      <div class="tile-head">
+        <div class="t-title">15개 호텔 · 300명 기준 비용 비교</div>
+        <div class="legend-inline">
+          <span><i class="dot cy"></i>식대</span>
+          <span><i class="dot em"></i>대관료</span>
+          <span><i class="dot am"></i>기본 장식</span>
+        </div>
+      </div>
+      <div class="chart-box h520"><canvas id="chart-compare"></canvas></div>
+      <div class="tile-foot" id="compare-foot">막대를 누르면 시뮬레이터 호텔이 바뀝니다 · 식대 × max(300, 보증인원) + 대관료 + 기본 장식</div>
+    </article>
+
+    <!-- 4. 전체 비교 테이블 -->
+    <article class="tile c12">
+      <div class="tile-head">
+        <div class="t-title">전체 비교</div>
+        <span class="badge" id="table-sort-badge">300명 총액순</span>
+      </div>
+      <div class="table-tools">
+        <div class="filters" id="hotel-filter"></div>
+        <div class="count" id="hotel-count"></div>
+      </div>
+      <div class="table-scroll">
+        <table id="hotel-table"><thead></thead><tbody></tbody></table>
+      </div>
+      <div class="tile-foot">행의 호텔명을 누르면 시뮬레이터에 적용 · 지도는 네이버 지도 검색</div>
+    </article>
+
+    <!-- 5. 계약 전 확인 -->
+    <article class="tile c12">
+      <div class="tile-head">
+        <div class="t-title">계약 전 확인</div>
+        <span class="badge ro" id="caution-badge">—</span>
+      </div>
+      <div class="matrix" id="caution-list"></div>
+    </article>
+
+  </section>
+
+  <footer>
+    <details>
+      <summary>출처 · 계산 방식</summary>
+      <ul id="source-list"></ul>
+      <div id="foot-notes"></div>
+      <div class="foot-line">data.json 하나만 바꾸면 모든 지표·차트·표가 다시 계산됩니다.</div>
+    </details>
+  </footer>
+</main>
+
+<script src="app.js?v=20261217a"></script>
+</body>
+</html>
