@@ -277,9 +277,17 @@ const rowBandPlugin = {
     const y = ys.getPixelForValue(ds0.bandIndex);
     const ctx = chart.ctx;
     ctx.save();
-    ctx.fillStyle = 'rgba(255,255,255,.055)';
-    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(area.left, y - h / 2, area.right - area.left, h, 6); ctx.fill(); }
-    else ctx.fillRect(area.left, y - h / 2, area.right - area.left, h);
+    if (ds0.bandStyle === 'edge') {
+      // 선택 행 표시: 왼쪽 가장자리 액센트만 (데이터 막대와 헷갈리지 않게)
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(area.left - 7, y - h / 2, 3, h, 2); else ctx.rect(area.left - 7, y - h / 2, 3, h);
+      ctx.fillStyle = 'rgba(52,211,153,.9)';
+      ctx.fill();
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,.055)';
+      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(area.left, y - h / 2, area.right - area.left, h, 6); ctx.fill(); }
+      else ctx.fillRect(area.left, y - h / 2, area.right - area.left, h);
+    }
     ctx.restore();
   }
 };
@@ -1279,7 +1287,7 @@ function buildJeonseFund(j) {
     borderColor: C.cy, borderWidth: 1, borderRadius: 4,
     inlineLabels: loans.map((v, i) => (blocked[i] || !v ? '' : eokShort(v))),
     inlineColor: '#04202a',
-    bandIndex: selIdx
+    bandIndex: selIdx, bandStyle: 'edge'
   };
   const dsCash = {
     label: '필요 현금', data: cashes,
