@@ -63,7 +63,9 @@ function eok(v) {
 function eokShort(v, digits) {
   if (v === null || v === undefined || isNaN(v)) return '—';
   const d = digits === undefined ? 2 : digits;
-  const s = (v / 10000).toFixed(d).replace(/\.?0+$/, '');
+  const raw = (v / 10000).toFixed(d);
+  // 소수부 꼬리 0만 지운다(정수 자리 0은 유지: 10억이 1억이 되지 않게)
+  const s = d > 0 ? raw.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') : raw;
   return s + '억';
 }
 function pct(a, b) {
@@ -1362,7 +1364,7 @@ function buildJeonseRate(j) {
     backgroundColor: intColors,
     hoverBackgroundColor: 'rgba(251,113,133,1)',
     borderColor: intColors, borderWidth: 1, borderRadius: 4, barPercentage: .58,
-    topLabels: totals.map((v, i) => (i === nRent || i === sel ? manWon(v) : ''))
+    topLabels: totals.map((v, i) => ((i === nRent || i === sel) && v > 0 ? manWon(v) : ''))
   };
   const dsPri = {
     label: '원금', data: principal, stack: 'pay',
