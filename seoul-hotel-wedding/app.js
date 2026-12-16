@@ -177,7 +177,7 @@ function renderKPI() {
       label: '300명 최소 총액 범위',
       value: `${Math.round(min).toLocaleString()}만 ~ ${Math.round(max).toLocaleString()}만`,
       sm: true, hero: true,
-      note: `최저 ${minH.short} · 최고 ${maxH.short}`,
+      note: `${minH.short} ~ ${maxH.short}`,
       mini: `<div class="mini split"><i style="width:${(min / max) * 100}%;background:var(--em)"></i><i style="flex:1;background:rgba(52,211,153,.18)"></i></div>`
     },
     {
