@@ -287,6 +287,17 @@ h1 {
 }
 
 .chart-box { position: relative; width: 100%; }
+.chart-box[data-label]::before {
+  content: attr(data-label);
+  position: absolute;
+  left: 0;
+  top: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ro);
+  letter-spacing: .02em;
+  pointer-events: none;
+}
 .h72 { height: 72px; }
 .h150 { height: 150px; }
 .h200 { height: 200px; }
@@ -390,8 +401,7 @@ table {
 .cellbar { display: flex; align-items: center; gap: 6px; }
 .cellbar .mini { flex: 1; }
 .cellbar .mini > b.mark { top: -3px; bottom: -3px; }
-.cellbar .v { font-size: 10px; color: var(--ink-3); white-space: nowrap; }
-th, td {
+.cellbar .v { font-size: 10px; color: var(--ink-3); white-space: nowrap; }th, td {
   padding: 8px 10px;
   text-align: left;
   border-bottom: 1px solid var(--line);
