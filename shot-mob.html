@@ -1,0 +1,40 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>shot</title>
+<style>
+html,body{margin:0;padding:0;background:#07090c;}
+iframe{position:absolute;left:0;top:0;border:0;width:390px;height:100%;display:block;}
+.anchor{position:absolute;left:0;width:1px;height:1px;}
+</style></head>
+<body>
+<iframe id="f" src="./pangyo-skview-terrace/index.html?shot=390"></iframe>
+<div class="anchor" id="p0" style="top:0px"></div>
+<div class="anchor" id="p1" style="top:945px"></div>
+<div class="anchor" id="p2" style="top:1890px"></div>
+<div class="anchor" id="p3" style="top:2835px"></div>
+<div class="anchor" id="p4" style="top:3780px"></div>
+<div class="anchor" id="p5" style="top:4725px"></div>
+<div class="anchor" id="p6" style="top:5670px"></div>
+<div class="anchor" id="p7" style="top:6615px"></div>
+<script>
+const W = 390;
+const f = document.getElementById('f');
+let tries = 0;
+function measure() {
+  try {
+    const d = f.contentDocument;
+    if (!d) return;
+    const h = Math.max(d.documentElement.scrollHeight, d.body.scrollHeight);
+    if (h < 500) return;
+    f.style.height = h + 'px';
+    document.body.style.height = (h + 945) + 'px';
+    const over = [];
+    d.querySelectorAll('body *').forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && (r.right > W + 0.5 || r.left < -0.5)) over.push(el.tagName + '.' + (el.className || '') + ':' + Math.round(r.left) + '-' + Math.round(r.right));
+    });
+    document.title = JSON.stringify({ h, sw: d.documentElement.scrollWidth, cw: d.documentElement.clientWidth, over: over.slice(0, 8), charts: Object.keys(window.Chart ? window.Chart.instances : {}).length });
+  } catch (err) { document.title = 'ERR ' + err.message; }
+}
+f.addEventListener('load', () => { let n = 0; const t = setInterval(() => { measure(); if (++n > 12) clearInterval(t); }, 500); });
+</script>
+</body></html>
