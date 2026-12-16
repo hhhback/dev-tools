@@ -123,7 +123,9 @@ const markerPlugin = {
         if (!txt) return;
         const p = el.getProps(['x', 'y'], true);
         const w = ctx.measureText(txt).width + 12;
-        const bx = p.x - w / 2, by = p.y - 28, bh = 17;
+        const bx = p.x - w / 2 + (ds.markerDx || 0);
+        const by = p.y + (ds.markerDy === undefined ? -28 : ds.markerDy);
+        const bh = 17;
         ctx.beginPath();
         if (ctx.roundRect) ctx.roundRect(bx, by, w, bh, 5); else ctx.rect(bx, by, w, bh);
         ctx.fillStyle = 'rgba(9,12,16,.88)';
@@ -132,9 +134,45 @@ const markerPlugin = {
         ctx.lineWidth = 1;
         ctx.stroke();
         ctx.fillStyle = ds.markerColor || C.ink;
-        ctx.fillText(txt, p.x, by + bh / 2 + .5);
+        ctx.fillText(txt, bx + w / 2, by + bh / 2 + .5);
       });
       ctx.restore();
+    });
+  }
+};
+
+/* 카테고리 축 위 임의 좌표 마커 (막대 차트용) */
+const pointMarkerPlugin = {
+  id: 'pointMarkers',
+  afterDatasetsDraw(chart) {
+    const xs = chart.scales.x, ys = chart.scales.y;
+    if (!xs || !ys) return;
+    const ctx = chart.ctx;
+    chart.data.datasets.forEach(ds => {
+      if (!ds.markers) return;
+      ds.markers.forEach(m => {
+        const px = xs.getPixelForValue(m.value);
+        const py = ys.getPixelForValue(m.row);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, Math.PI * 2);
+        ctx.fillStyle = m.color; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = '#0d1218'; ctx.stroke();
+        if (m.label) {
+          ctx.font = '700 10px ' + Chart.defaults.font.family;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const w = ctx.measureText(m.label).width + 12;
+          const bx = px - w / 2, by = py - 28;
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(bx, by, w, 17, 5); else ctx.rect(bx, by, w, 17);
+          ctx.fillStyle = 'rgba(9,12,16,.9)'; ctx.fill();
+          ctx.strokeStyle = m.color; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = m.color;
+          ctx.fillText(m.label, px, by + 9);
+        }
+        ctx.restore();
+      });
     });
   }
 };
@@ -295,7 +333,7 @@ function buildSales() {
     data: [{ x: decYear(latest.date), y: latest.price, meta: latest }],
     pointRadius: 5.5, pointHoverRadius: 7, pointStyle: 'circle',
     backgroundColor: C.em, borderColor: '#ffffff', borderWidth: 2,
-    markerText: [`최근 ${eokShort(latest.price)}`], markerColor: C.em
+    markerText: [`최근 ${eokShort(latest.price)}`], markerColor: C.em, markerDy: 12
   });
   if (peak.date !== latest.date) datasets.push({
     type: 'scatter', label: `최고 ${eokShort(peak.price)}`,
@@ -397,7 +435,7 @@ function buildGap() {
           type: 'line', label: '전세 중위', data: jeonseMed,
           borderColor: C.cy, backgroundColor: 'rgba(34,211,238,.12)', borderWidth: 1.8,
           borderDash: [4, 3], tension: .3, pointRadius: 2.5, pointHoverRadius: 5,
-          spanGaps: true, fill: '-1'
+          spanGaps: true, fill: false
         }
       ]
     },
@@ -480,20 +518,11 @@ function buildRange() {
           data: [[mk.listing_84_min, mk.listing_84_max], [lo1, hi.price]],
           backgroundColor: ['rgba(251,191,36,.20)', 'rgba(52,211,153,.20)'],
           borderColor: [C.am, C.em], borderWidth: 1.2,
-          borderRadius: 7, barThickness: 24
-        },
-        {
-          type: 'scatter', label: '호가 중간',
-          data: [{ x: mk.listing_84_median, y: 0 }],
-          backgroundColor: C.am, borderColor: '#ffffff', borderWidth: 1.5,
-          pointRadius: 4.5, pointHoverRadius: 6
-        },
-        {
-          type: 'scatter', label: '최근 실거래',
-          data: [{ x: latest.price, y: 1 }],
-          backgroundColor: C.em, borderColor: '#ffffff', borderWidth: 1.5,
-          pointRadius: 4.5, pointHoverRadius: 6,
-          markerText: ['최근 ' + eokShort(latest.price)], markerColor: C.em
+          borderRadius: 7, barThickness: 24,
+          markers: [
+            { value: mk.listing_84_median, row: 0, color: C.am, label: `호가 중간 ${eokShort(mk.listing_84_median)}` },
+            { value: latest.price, row: 1, color: C.em, label: `최근 ${eokShort(latest.price)}` }
+          ]
         }
       ]
     },
@@ -507,13 +536,7 @@ function buildRange() {
         tooltip: {
           callbacks: {
             title: items => items[0].label,
-            label: it => {
-              if (it.dataset.type === 'bar') {
-                const [a, b] = it.raw;
-                return `${eok(a)} ~ ${eok(b)}`;
-              }
-              return `${it.dataset.label} ${eok(it.raw.x)}`;
-            }
+            label: it => `${eok(it.raw[0])} ~ ${eok(it.raw[1])}`
           }
         }
       },
@@ -531,7 +554,7 @@ function buildRange() {
         }
       }
     },
-    plugins: [markerPlugin]
+    plugins: [pointMarkerPlugin, markerPlugin]
   });
 
   const diff = mk.listing_84_median - latest.price;
