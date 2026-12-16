@@ -738,11 +738,18 @@ function buildMatrix() {
     { tone: 'risk hi', icon: 'doc', h: '토지거래허가', d: '별표 지번 확인 필요' }
   ];
 
-  document.getElementById('matrix').innerHTML = items.map(i => `
+  const card = i => `
     <div class="check ${i.tone === 'good' ? '' : i.tone}">
       <div class="ic">${ICON[i.icon]}</div>
       <div class="tx"><div class="h">${i.h}</div><div class="d">${i.d}</div></div>
-    </div>`).join('');
+    </div>`;
+
+  const good = items.filter(i => i.tone === 'good');
+  const risk = items.filter(i => i.tone !== 'good');
+
+  document.getElementById('matrix').innerHTML =
+    `<div class="mrow m3">${good.map(card).join('')}</div>` +
+    `<div class="mrow m5">${risk.map(card).join('')}</div>`;
 }
 
 /* ---------------- 스펙 · 접근성 ---------------- */
