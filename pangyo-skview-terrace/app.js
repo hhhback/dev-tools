@@ -24,7 +24,7 @@ const RATES_BASE = {
   presets: [4.5, 5.12, 5.5, 6.0]
 };
 let POLICY = POLICY_BASE, RATES = RATES_BASE;
-const sim = { price: 138000, borrower: 'general', appraisal: true, rate: 5.12 };
+const sim = { price: 138000, borrower: 'first', appraisal: true, rate: 5.12 };
 let simRaf = 0;
 
 /* ---------------- helpers ---------------- */
@@ -929,7 +929,7 @@ function buildSimControls() {
 
 function initSim() {
   sim.price = clamp(Math.round(M.latest.price / 1000) * 1000, 120000, 180000);
-  sim.borrower = 'general';
+  sim.borrower = 'first';
   sim.appraisal = true;
   sim.rate = RATES.avg_new || 5.12;
   buildSimControls();
