@@ -1033,3 +1033,10 @@ h1 em {
   .sim-hint { font-size: 10px; }
   #hotel-table { min-width: 800px; }
 }
+
+/* 390px: 필터 칩이 잘리지 않게 줄바꿈 */
+@media (max-width: 720px) {
+  .table-tools { flex-direction: column; align-items: stretch; gap: 6px; }
+  #hotel-filter { flex-wrap: wrap; }
+  .table-tools .count { text-align: right; }
+}
