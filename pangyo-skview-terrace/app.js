@@ -943,7 +943,7 @@ function renderSimKpis(c) {
     : `담보 ${eokShort(c.collateral)} × ${c.ltv}%`;
   const cards = [
     { tone: 'cy', label: '최대 대출 가능액', value: eok(c.loan), badge: capBadge, badgeTone: 'cy', note: note1 },
-    { tone: 'am', label: '필요 현금 (취득세 포함)', value: eok(c.cashTotal), badge: `${Math.round(c.cashTotal / sim.price * 100)}%`, badgeTone: 'am', note: `자기자금 ${eokShort(c.cash)} + 세금 ${eokShort(c.tax)}` },
+    { tone: 'am', label: '필요 현금 (취득세 포함)', value: eok(c.cashTotal), badge: `${Math.round(c.cashTotal / sim.price * 100)}%`, badgeTone: 'am', note: `자기자금 ${eokShort(c.cash)} · 세금 ${eokShort(c.tax)}` },
     { tone: 'em', label: '월 상환액 (원리금균등)', value: manWon(c.payment), badge: '30년', badgeTone: 'em', note: `연 ${sim.rate.toFixed(2)}% · 첫달 원금 ${manWon(c.principal)}` },
     { tone: 'ro', label: '초기 월 이자', value: manWon(c.interest), badge: `${c.payment > 0 ? Math.round(c.interest / c.payment * 100) : 0}%`, badgeTone: 'ro', note: `첫 달 이자 비중 · 대출 ${eokShort(c.loan)}` }
   ];
@@ -1016,7 +1016,7 @@ function buildSimFund(c) {
           afterBuildTicks: fixedTicks(40000),
           grid: { color: C.grid, drawTicks: false },
           border: { display: false },
-          ticks: { color: C.ink3, font: { size: 9 }, padding: 3, callback: v => eokShort(v, 0), maxTicksLimit: 6 }
+          ticks: { color: C.ink3, font: { size: 9 }, padding: 3, callback: v => (v === 0 ? '0' : eokShort(v, 0)), maxTicksLimit: 6 }
         },
         y: {
           stacked: true, grid: { display: false }, border: { display: false },
