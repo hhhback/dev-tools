@@ -51,6 +51,17 @@ function decToLabel(x) {
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+/* 고정 간격 눈금: min/max 가 간격의 배수가 아니어도 깔끔한 값만 남깁니다 */
+function fixedTicks(step, anchor) {
+  const a = anchor || 0;
+  return scale => {
+    const out = [];
+    let v = Math.ceil((scale.min - a) / step) * step + a;
+    for (; v <= scale.max + step * 0.001; v += step) out.push({ value: Math.round(v * 1e6) / 1e6 });
+    scale.ticks = out;
+  };
+}
+
 /* ---------------- chart theme ---------------- */
 const C = {
   em: '#34d399', cy: '#22d3ee', am: '#fbbf24', ro: '#fb7185', vi: '#a78bfa',
@@ -385,15 +396,17 @@ function buildSales() {
       scales: {
         x: {
           type: 'linear', min: 2023.7, max: 2027.0,
+          afterBuildTicks: fixedTicks(0.5, 2023.5),
           grid: { color: C.grid, drawTicks: false },
           border: { display: false },
           ticks: {
-            stepSize: 0.5, color: C.ink3, font: { size: 9.5 }, padding: 4,
+            color: C.ink3, font: { size: 9.5 }, padding: 4,
             callback: v => { const y = Math.floor(v + 1e-9); const mo = Math.round((v - y) * 12) + 1; return `${String(y).slice(2)}.${String(clamp(mo, 1, 12)).padStart(2, '0')}`; }
           }
         },
         y: {
           min: yMin, max: yMax,
+          afterBuildTicks: fixedTicks(10000),
           grid: { color: C.grid, drawTicks: false },
           border: { display: false },
           ticks: { color: C.ink3, font: { size: 9.5 }, padding: 6, callback: v => (v / 10000).toFixed(0) + '억' }
@@ -462,6 +475,7 @@ function buildGap() {
         y: {
           min: yMin, max: yMax,
           afterFit: s => { s.width = YW; },
+          afterBuildTicks: fixedTicks(10000),
           grid: { color: C.grid, drawTicks: false },
           border: { display: false },
           ticks: { color: C.ink3, font: { size: 9.5 }, padding: 4, callback: v => (v / 10000).toFixed(0) + '억' }
@@ -507,7 +521,7 @@ function buildRange() {
   const labels = ['호가 84㎡', '실거래 84㎡'];
   const lo1 = Math.min(lo.price, hi.price) - 0;
   const minAxis = Math.floor(Math.min(mk.listing_84_min, lo1) / 10000) * 10000;
-  const maxAxis = Math.ceil(mk.listing_84_max / 10000) * 10000 + 5000;
+  const maxAxis = Math.ceil(mk.listing_84_max / 10000) * 10000;
 
   destroy('range');
   charts.range = new Chart(document.getElementById('chart-range'), {
@@ -544,9 +558,10 @@ function buildRange() {
       scales: {
         x: {
           min: minAxis, max: maxAxis,
+          afterBuildTicks: fixedTicks(20000),
           grid: { color: C.grid, drawTicks: false },
           border: { display: false },
-          ticks: { color: C.ink3, font: { size: 9.5 }, padding: 4, stepSize: 20000, callback: v => eokShort(v) }
+          ticks: { color: C.ink3, font: { size: 9.5 }, padding: 4, callback: v => eokShort(v) }
         },
         y: {
           grid: { display: false },
@@ -608,9 +623,10 @@ function buildPeers() {
       scales: {
         x: {
           min: xMin, max: 160000,
+          afterBuildTicks: fixedTicks(10000),
           grid: { color: C.grid, drawTicks: false },
           border: { display: false },
-          ticks: { color: C.ink3, font: { size: 9 }, padding: 3, stepSize: 10000, callback: v => eokShort(v), maxTicksLimit: 5 }
+          ticks: { color: C.ink3, font: { size: 9 }, padding: 3, callback: v => eokShort(v), maxTicksLimit: 5 }
         },
         y: {
           grid: { display: false }, border: { display: false },
@@ -700,8 +716,9 @@ function buildFloor() {
         x: { grid: { display: false }, border: { display: false }, ticks: { color: C.ink2, font: { size: 10 } } },
         y: {
           min: 0, max: 160000,
+          afterBuildTicks: fixedTicks(40000),
           grid: { color: C.grid, drawTicks: false }, border: { display: false },
-          ticks: { color: C.ink3, font: { size: 9 }, padding: 3, stepSize: 40000, callback: v => (v / 10000).toFixed(0) + '억' }
+          ticks: { color: C.ink3, font: { size: 9 }, padding: 3, callback: v => (v / 10000).toFixed(0) + '억' }
         }
       }
     }
