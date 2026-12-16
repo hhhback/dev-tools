@@ -4,11 +4,19 @@
 <meta charset="utf-8">
 <title>390px 확인용</title>
 <style>
-  html, body { margin: 0; padding: 0; background: #000; }
-  iframe { display: block; width: 390px; height: 4200px; border: 0; }
+  html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
+  iframe { display: block; width: 390px; height: 4400px; border: 0; }
 </style>
 </head>
 <body>
-<iframe src="/dev-tools/pangyo-skview-terrace/?cb=m1" scrolling="no"></iframe>
+<iframe id="f" src="/dev-tools/pangyo-skview-terrace/?cb=m1" scrolling="no"></iframe>
+<script>
+  function apply() {
+    var v = parseInt((location.hash || '#0').slice(1), 10) || 0;
+    document.getElementById('f').style.marginTop = (-v) + 'px';
+  }
+  addEventListener('hashchange', apply);
+  apply();
+</script>
 </body>
 </html>
