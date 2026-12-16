@@ -225,5 +225,40 @@
     "bc": "1.2 (4개 시 사전타당성조사)",
     "station": "역 위치 미정. 판교대장역·운중·서판교 환승역 신설 요구 단계(성남시의회 2026-11-12 토론회)",
     "timeline": "기본계획(역 위치 확정) 2030년 이후, 언론은 개통 2040년 전후로 봄"
+  },
+
+  "policy": {
+    "as_of": "2026-12",
+    "region": "성남시 분당구",
+    "zones": ["투기과열지구", "조정대상지역"],
+    "land_permit": "2026-12-31",
+    "ltv_general": 40,
+    "ltv_first": 70,
+    "ltv_multi": 0,
+    "first_movein_months": 6,
+    "threshold_hi": 150000,
+    "threshold_top": 250000,
+    "cap_le15": 60000,
+    "cap_gt15_le25": 40000,
+    "cap_gt25": 20000,
+    "stress_dsr": 3.0,
+    "dsr_limit": 40,
+    "appraisal_pct": 90,
+    "appraisal_range": [85, 95],
+    "defense_deduction": 4800,
+    "acq_tax_rate": 3.3,
+    "first_tax_deduction": 200,
+    "first_tax_max_price": 120000,
+    "note": "2025-10-16 10·15 대책 현행 유지 · 연립 감정가 85~95% 보수 · 방공제 4,800만(미가입 시) · 취득세 3.3%(85㎡ 이하 농특세 비과세) · 생애최초 취득세 감면은 12억 이하만"
+  },
+
+  "rates": {
+    "as_of": "2026-12",
+    "base_rate": 3.25,
+    "cokix": 3.74,
+    "avg_new": 5.12,
+    "fixed5y_range": [4.34, 6.39],
+    "variable6m_range": [4.42, 6.51],
+    "presets": [4.5, 5.12, 5.5, 6.0]
   }
 }

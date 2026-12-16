@@ -6,7 +6,7 @@
 <title>판교 SK VIEW Terrace · 실거래 대시보드</title>
 <meta name="description" content="판교 SK VIEW Terrace(성남시 분당구 대장동 590) 84㎡·76㎡ 실거래가, 전세가율, 갭, 매물 호가, 인근 단지 비교를 그래프로 보는 대시보드. 국토교통부 실거래가 기준, 매주 갱신.">
 <meta name="theme-color" content="#07090c">
-<link rel="stylesheet" href="styles.css?v=20261216j">
+<link rel="stylesheet" href="styles.css?v=20261216k">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -30,7 +30,79 @@
   <!-- 1. KPI 스트립 -->
   <section class="kpis" id="kpi-grid" aria-label="핵심 지표"></section>
 
+  <!-- 1-b. 정책·규제 도식 스트립 -->
+  <section class="policy" id="policy" aria-label="정책·규제"></section>
+
   <section class="bento">
+
+    <!-- 0. 대출·자금·이자 시뮬레이터 -->
+    <article class="tile c12 sim" id="sim-tile">
+      <div class="tile-head">
+        <div class="t-title">대출 · 자금 · 이자 시뮬레이터</div>
+        <span class="badge cy" id="sim-basis">2026-12 기준</span>
+      </div>
+
+      <div class="sim-ctrl">
+        <div class="sim-row">
+          <div class="sim-lab">매수가</div>
+          <div class="sim-body">
+            <div class="sim-price-row">
+              <b id="sim-price-val">13.8억</b>
+              <span id="sim-price-sub">최근 실거래</span>
+            </div>
+            <input type="range" id="sim-price" min="120000" max="180000" step="1000" value="138000" aria-label="매수가 (억원)">
+            <div class="sim-scale"><span>12억</span><span>15억</span><span>18억</span></div>
+            <div class="chips" id="sim-presets"></div>
+          </div>
+        </div>
+        <div class="sim-row">
+          <div class="sim-lab">차주 · 담보</div>
+          <div class="sim-body">
+            <div class="chips" id="sim-borrower">
+              <button type="button" data-b="general" aria-pressed="true">무주택 일반 <i>LTV 40%</i></button>
+              <button type="button" data-b="first" aria-pressed="false">생애최초 <i>LTV 70% · 6억캡</i></button>
+            </div>
+            <div class="chips">
+              <button type="button" id="sim-appraisal" aria-pressed="true">감정가 90% 보수 <i>방공제 4,800 차감</i></button>
+            </div>
+          </div>
+        </div>
+        <div class="sim-row">
+          <div class="sim-lab">금리</div>
+          <div class="sim-body">
+            <div class="chips" id="sim-rates"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sim-kpis" id="sim-kpis"></div>
+
+      <div class="sim-charts">
+        <div class="sim-chart">
+          <div class="sub-head">
+            <div class="sub-title">자금 구성 · 가격대별</div>
+            <div class="legend-inline">
+              <span><i class="dot cy"></i>대출</span>
+              <span><i class="dot am"></i>자기자금</span>
+              <span><i class="dot ro"></i>취득세</span>
+            </div>
+          </div>
+          <div class="chart-box h230"><canvas id="chart-sim-fund"></canvas></div>
+          <div class="tile-foot" id="sim-fund-foot"></div>
+        </div>
+        <div class="sim-chart">
+          <div class="sub-head">
+            <div class="sub-title">금리별 월 상환액</div>
+            <div class="legend-inline">
+              <span><i class="dot em"></i>원금</span>
+              <span><i class="dot ro"></i>초기 이자</span>
+            </div>
+          </div>
+          <div class="chart-box h230"><canvas id="chart-sim-rate"></canvas></div>
+          <div class="tile-foot" id="sim-rate-foot"></div>
+        </div>
+      </div>
+    </article>
 
     <!-- 2. 그래프 ① 매매 실거래가 추이 -->
     <article class="tile c8">
@@ -152,6 +224,6 @@
   </footer>
 </main>
 
-<script src="app.js?v=20261216j"></script>
+<script src="app.js?v=20261216k"></script>
 </body>
 </html>
