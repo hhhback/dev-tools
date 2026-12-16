@@ -334,14 +334,14 @@ function buildSales() {
     data: [{ x: decYear(latest.date), y: latest.price, meta: latest }],
     pointRadius: 5.5, pointHoverRadius: 7, pointStyle: 'circle',
     backgroundColor: C.em, borderColor: '#ffffff', borderWidth: 2,
-    markerText: [`최근 ${eokShort(latest.price)}`], markerColor: C.em, markerDy: 12
+    markerText: [`최근 ${eokShort(latest.price)}`], markerColor: C.em, markerDy: 12, markerDx: -26
   });
   if (peak.date !== latest.date) datasets.push({
     type: 'scatter', label: `최고 ${eokShort(peak.price)}`,
     data: [{ x: decYear(peak.date), y: peak.price, meta: peak }],
     pointRadius: 5.5, pointHoverRadius: 7, pointStyle: 'circle',
     backgroundColor: 'rgba(251,191,36,.25)', borderColor: C.am, borderWidth: 2,
-    markerText: [`최고 ${eokShort(peak.price)}`], markerColor: C.am
+    markerText: [`최고 ${eokShort(peak.price)}`], markerColor: C.am, markerDx: 12
   });
 
   const yMin = Math.floor((Math.min(...all.map(s => s.price)) - 8000) / 10000) * 10000;
@@ -506,8 +506,8 @@ function buildRange() {
   const { latest, hi, lo, mk } = M;
   const labels = ['호가 84㎡', '실거래 84㎡'];
   const lo1 = Math.min(lo.price, hi.price) - 0;
-  const minAxis = Math.floor((Math.min(mk.listing_84_min, lo1) - 2000) / 5000) * 5000;
-  const maxAxis = Math.ceil((mk.listing_84_max + 2000) / 5000) * 5000;
+  const minAxis = Math.floor(Math.min(mk.listing_84_min, lo1) / 10000) * 10000;
+  const maxAxis = Math.ceil(mk.listing_84_max / 10000) * 10000 + 5000;
 
   destroy('range');
   charts.range = new Chart(document.getElementById('chart-range'), {
@@ -546,7 +546,7 @@ function buildRange() {
           min: minAxis, max: maxAxis,
           grid: { color: C.grid, drawTicks: false },
           border: { display: false },
-          ticks: { color: C.ink3, font: { size: 9.5 }, padding: 4, callback: v => (v / 10000).toFixed(0) + '억' }
+          ticks: { color: C.ink3, font: { size: 9.5 }, padding: 4, stepSize: 20000, callback: v => eokShort(v) }
         },
         y: {
           grid: { display: false },
@@ -607,10 +607,10 @@ function buildPeers() {
       },
       scales: {
         x: {
-          min: xMin, max: Math.max(...rows.map(r => r.price)) + 7000,
+          min: xMin, max: 160000,
           grid: { color: C.grid, drawTicks: false },
           border: { display: false },
-          ticks: { color: C.ink3, font: { size: 9 }, padding: 3, callback: v => (v / 10000).toFixed(1) + '억', maxTicksLimit: 5 }
+          ticks: { color: C.ink3, font: { size: 9 }, padding: 3, stepSize: 10000, callback: v => eokShort(v), maxTicksLimit: 5 }
         },
         y: {
           grid: { display: false }, border: { display: false },
