@@ -1,0 +1,643 @@
+{
+  "meta": {
+    "name": "서울 호텔 웨딩 300명 비용 대시보드",
+    "updated": "2026-12-16",
+    "updated_label": "2026-12-16",
+    "basis": "한국소비자원 참가격 「중요정보 공개(예식장)」 업체 공개 최저가 · VAT 포함",
+    "guests_basis": 300,
+    "unit": "만원",
+    "fee_unit": "만원",
+    "source_primary": "https://wedfairday.com/wedding-hall/seoul/guests-300/",
+    "source_primary_label": "웨딩페어데이 · 서울 웨딩홀 하객 300명 비용 순위 (2026-12-16)",
+    "source_raw": "https://www.price.go.kr/tprice/portal/board/boardInfoMgr.do?boardTypeCode=0090000140",
+    "source_raw_label": "한국소비자원 참가격 · 예식장 중요정보 공개",
+    "source_calc": "https://wedfairday.com/wedding-cost-calculator/",
+    "notes": [
+      "총액 = 1인 식대 × max(하객 수, 보증인원) + 대관료 + 기본 장식비. 스드메·음료·주류·선택품목은 빠진 금액입니다.",
+      "식대 '최저'는 업체가 참가격에 공개한 최저가이고, '성수기 최고'는 봄·가을 토요일 점심 기준 상단 추정치입니다. 중간값은 두 값의 산술 평균으로, 실제 견적과 다를 수 있습니다.",
+      "대관료·장식비는 공개된 최저 조합을 썼습니다. 페어몬트 대관료(935만~1,540만)·롯데호텔 월드 장식비(440만~990만)처럼 범위가 있는 항목은 하한으로 계산했습니다.",
+      "음주류는 업체가 1인 단가를 공개한 경우 그 단가를, 공개하지 않은 경우 1인 1만 2,000원을 적용했습니다. 업장별 실제 청구는 병 단위·메뉴에 따라 달라집니다.",
+      "예식 시기·요일·홀·메뉴·계약 시점에 따라 금액이 달라지므로, 최종 금액은 홀 투어와 서면 견적으로 확인해야 합니다."
+    ]
+  },
+  "sim": {
+    "default_hotel": "lotteworld",
+    "default_guests": 300,
+    "guests_presets": [
+      200,
+      250,
+      300,
+      350
+    ],
+    "guests_min": 150,
+    "guests_max": 400,
+    "guests_step": 10,
+    "drink_default_per_person": 12000,
+    "sdm_cost": 500,
+    "staging_cost": 300,
+    "gift_presets": [
+      {
+        "v": 0,
+        "label": "없음"
+      },
+      {
+        "v": 10,
+        "label": "인당 10만"
+      },
+      {
+        "v": 15,
+        "label": "인당 15만"
+      }
+    ],
+    "reference_lines": [
+      5000,
+      7000
+    ]
+  },
+  "regions": [
+    {
+      "id": "all",
+      "label": "전체"
+    },
+    {
+      "id": "gangnam",
+      "label": "강남·서초·송파"
+    },
+    {
+      "id": "downtown",
+      "label": "여의도·용산·도심"
+    },
+    {
+      "id": "east",
+      "label": "광진"
+    },
+    {
+      "id": "under50",
+      "label": "5천만 이하"
+    },
+    {
+      "id": "five",
+      "label": "5성급"
+    }
+  ],
+  "hotels": [
+    {
+      "id": "riverside",
+      "name": "더 리버사이드 호텔",
+      "short": "리버사이드",
+      "district": "서초구",
+      "region": "gangnam",
+      "grade": 4,
+      "hall": "노벨라홀",
+      "food": [
+        9.5,
+        11.5
+      ],
+      "food_disclosed": "9.5",
+      "guarantee_min": 200,
+      "capacity_max": 300,
+      "venue": [
+        1300,
+        1300
+      ],
+      "decor": [
+        0,
+        0
+      ],
+      "total300": 4150,
+      "drink": {
+        "per_person": 11000
+      },
+      "tags": [
+        "4성",
+        "음주류 1.1만 별도"
+      ],
+      "notes": "대관료 1,300만 원에 기본 장식 포함. 노벨라홀 200~300명.",
+      "source": "https://wedfairday.com/wedding-hall/hall/38289/"
+    },
+    {
+      "id": "glad",
+      "name": "글래드 여의도",
+      "short": "글래드",
+      "district": "영등포구",
+      "region": "downtown",
+      "grade": 4,
+      "hall": "Bloom홀",
+      "food": [
+        9.5,
+        12
+      ],
+      "food_disclosed": "9.5",
+      "guarantee_min": 200,
+      "capacity_max": null,
+      "venue": [
+        500,
+        500
+      ],
+      "decor": [
+        1000,
+        1000
+      ],
+      "total300": 4350,
+      "drink": {
+        "per_person": 8000
+      },
+      "tags": [
+        "4성",
+        "음료 8천~"
+      ],
+      "notes": "3시간 단독 예식. 대관 500만 + 장식 1,000만.",
+      "source": "https://wedfairday.com/wedding-hall/hall/38363/"
+    },
+    {
+      "id": "habio",
+      "name": "호텔파크하비오",
+      "short": "파크하비오",
+      "district": "송파구",
+      "region": "gangnam",
+      "grade": 4,
+      "hall": "그랜드볼룸",
+      "food": [
+        9,
+        11
+      ],
+      "food_disclosed": "9",
+      "guarantee_min": 200,
+      "capacity_max": null,
+      "venue": [
+        900,
+        900
+      ],
+      "decor": [
+        900,
+        900
+      ],
+      "total300": 4500,
+      "drink": {
+        "per_person": 10800
+      },
+      "tags": [
+        "4성",
+        "음료 1.08만·주류 1.5만"
+      ],
+      "notes": "대관 900만 + 장식 900만을 따로 청구. 와인·음료·주류 별도.",
+      "source": "https://wedfairday.com/wedding-hall/hall/38344/"
+    },
+    {
+      "id": "novotel",
+      "name": "노보텔 앰배서더 서울 강남",
+      "short": "노보텔 강남",
+      "district": "강남구",
+      "region": "gangnam",
+      "grade": 5,
+      "hall": "샴페인홀 단독",
+      "food": [
+        10,
+        13
+      ],
+      "food_disclosed": "10",
+      "guarantee_min": 200,
+      "capacity_max": 300,
+      "venue": [
+        700,
+        700
+      ],
+      "decor": [
+        900,
+        900
+      ],
+      "total300": 4600,
+      "drink": {
+        "per_person": 8800
+      },
+      "tags": [
+        "5성",
+        "단독 예식",
+        "음료 8,800원"
+      ],
+      "notes": "샴페인홀 단독 사용 3시간. 대관 700만 + 장식 900만.",
+      "source": "https://wedfairday.com/wedding-hall/hall/38286/"
+    },
+    {
+      "id": "lotteworld",
+      "name": "롯데호텔 월드",
+      "short": "롯데호텔 월드",
+      "district": "송파구",
+      "region": "gangnam",
+      "grade": 5,
+      "hall": "크리스탈볼룸",
+      "food": [
+        15,
+        25
+      ],
+      "food_disclosed": "15",
+      "guarantee_min": 300,
+      "capacity_max": 570,
+      "venue": [
+        0,
+        0
+      ],
+      "decor": [
+        440,
+        990
+      ],
+      "total300": 4940,
+      "drink": {
+        "per_person": 12000
+      },
+      "tags": [
+        "5성",
+        "가성비 5성",
+        "대관 0(충족 시)"
+      ],
+      "notes": "식비·장식비 미충족 시 대관료 발생. 장식 440만~990만 범위.",
+      "source": "https://wedfairday.com/wedding-hall/hall/38302/"
+    },
+    {
+      "id": "walkerhill",
+      "name": "워커힐 호텔",
+      "short": "워커힐",
+      "district": "광진구",
+      "region": "east",
+      "grade": 5,
+      "hall": "아트홀",
+      "food": [
+        13,
+        18
+      ],
+      "food_disclosed": "13",
+      "guarantee_min": 50,
+      "capacity_max": null,
+      "venue": [
+        300,
+        300
+      ],
+      "decor": [
+        880,
+        880
+      ],
+      "total300": 5080,
+      "drink": {
+        "per_person": 12000
+      },
+      "tags": [
+        "5성",
+        "보증 문턱 낮음(50명)"
+      ],
+      "notes": "아트홀 보증 50명으로 시작해 하객이 적어도 부담이 작음. 대관 300만 + 장식 880만.",
+      "source": "https://wedfairday.com/wedding-hall/hall/38736/"
+    },
+    {
+      "id": "dragoncity",
+      "name": "서울드래곤시티",
+      "short": "드래곤시티",
+      "district": "용산구",
+      "region": "downtown",
+      "grade": 5,
+      "hall": "한라",
+      "food": [
+        13,
+        16
+      ],
+      "food_disclosed": "13",
+      "guarantee_min": 300,
+      "capacity_max": null,
+      "venue": [
+        440,
+        440
+      ],
+      "decor": [
+        1300,
+        1300
+      ],
+      "total300": 5640,
+      "drink": {
+        "per_person": 7000
+      },
+      "tags": [
+        "5성",
+        "음료 7천~"
+      ],
+      "notes": "한라홀 300명. 조명 연출 행잉볼 220만·라인 포함 270만 선택.",
+      "source": "https://wedfairday.com/wedding-hall/hall/38396/"
+    },
+    {
+      "id": "fairmont",
+      "name": "페어몬트 앰배서더 서울",
+      "short": "페어몬트",
+      "district": "영등포구",
+      "region": "downtown",
+      "grade": 5,
+      "hall": "그랜드볼룸",
+      "food": [
+        13.2,
+        18.5
+      ],
+      "food_disclosed": "13.2",
+      "guarantee_min": 200,
+      "capacity_max": 340,
+      "venue": [
+        935,
+        1540
+      ],
+      "decor": [
+        1800,
+        1800
+      ],
+      "total300": 6695,
+      "drink": {
+        "per_person": 9000
+      },
+      "tags": [
+        "5성",
+        "취소 150일 전에도 100만 공제",
+        "2027 식대 인상"
+      ],
+      "notes": "대관 935만~1,540만 변동. 2027년 식대·대관료 인상 예고.",
+      "source": "https://wedfairday.com/wedding-hall/hall/38418/"
+    },
+    {
+      "id": "imperial",
+      "name": "그랜드 머큐어 임피리얼 팰리스",
+      "short": "임피리얼 팰리스",
+      "district": "강남구",
+      "region": "gangnam",
+      "grade": 5,
+      "hall": "셀레나홀",
+      "food": [
+        15,
+        19
+      ],
+      "food_disclosed": "15",
+      "guarantee_min": 250,
+      "capacity_max": 320,
+      "venue": [
+        770,
+        770
+      ],
+      "decor": [
+        1500,
+        1500
+      ],
+      "total300": 6770,
+      "drink": {
+        "per_person": 12000
+      },
+      "tags": [
+        "5성",
+        "보증 250명"
+      ],
+      "notes": "셀레나홀(7F) 250~320명. 대관 770만 + 장식 1,500만.",
+      "source": "https://wedfairday.com/wedding-hall/hall/38284/"
+    },
+    {
+      "id": "pullman",
+      "name": "앰배서더 서울 풀만",
+      "short": "풀만",
+      "district": "중구",
+      "region": "downtown",
+      "grade": 5,
+      "hall": "그랜드볼룸",
+      "food": [
+        14.5,
+        22
+      ],
+      "food_disclosed": "14.5",
+      "guarantee_min": 200,
+      "capacity_max": null,
+      "venue": [
+        990,
+        990
+      ],
+      "decor": [
+        1600,
+        1600
+      ],
+      "total300": 6940,
+      "drink": {
+        "per_person": 8000
+      },
+      "tags": [
+        "5성",
+        "음료 8천·맥주 1.2만"
+      ],
+      "notes": "폐백 대관 77만 별도. 연출 추가 110만~330만.",
+      "source": "https://wedfairday.com/wedding-hall/hall/38402/"
+    },
+    {
+      "id": "jw",
+      "name": "JW 메리어트 호텔 서울",
+      "short": "JW 메리어트",
+      "district": "서초구",
+      "region": "gangnam",
+      "grade": 5,
+      "hall": "그랜드볼룸",
+      "food": [
+        17.6,
+        24
+      ],
+      "food_disclosed": "17.6",
+      "guarantee_min": 300,
+      "capacity_max": null,
+      "venue": [
+        0,
+        0
+      ],
+      "decor": [
+        1980,
+        1980
+      ],
+      "total300": 7260,
+      "drink": {
+        "per_person": 8800
+      },
+      "tags": [
+        "5성",
+        "AV·LED 550만 별도"
+      ],
+      "notes": "보증 300명 미충족 시 대관료 발생. 설비운영료(AV·17m LED) 550만 필수.",
+      "source": "https://wedfairday.com/wedding-hall/hall/38283/"
+    },
+    {
+      "id": "grandlotte",
+      "name": "더그랜드롯데 서울",
+      "short": "더그랜드롯데",
+      "district": "중구",
+      "region": "downtown",
+      "grade": 5,
+      "hall": "크리스탈볼룸",
+      "food": [
+        16.5,
+        30
+      ],
+      "food_disclosed": "16.5",
+      "guarantee_min": 300,
+      "capacity_max": null,
+      "venue": [
+        0,
+        0
+      ],
+      "decor": [
+        2400,
+        2500
+      ],
+      "total300": 7350,
+      "drink": {
+        "per_person": 8000
+      },
+      "tags": [
+        "5성",
+        "대관 0(충족 시)",
+        "음료·주류 별도"
+      ],
+      "notes": "구 롯데호텔 서울. 크리스탈볼룸 보증 300명. 장식 2,400만~2,500만.",
+      "source": "https://wedfairday.com/wedding-hall/hall/38378/"
+    },
+    {
+      "id": "westin",
+      "name": "웨스틴 조선 서울",
+      "short": "웨스틴 조선",
+      "district": "중구",
+      "region": "downtown",
+      "grade": 5,
+      "hall": "그랜드볼룸",
+      "food": [
+        16,
+        21
+      ],
+      "food_disclosed": "16",
+      "guarantee_min": 200,
+      "capacity_max": 400,
+      "venue": [
+        500,
+        500
+      ],
+      "decor": [
+        2200,
+        2200
+      ],
+      "total300": 7500,
+      "drink": {
+        "per_person": 12000
+      },
+      "tags": [
+        "5성",
+        "추진비 50만 환불 불가",
+        "무대장식 690만 별도"
+      ],
+      "notes": "무대장식 690만~730만, 천장연출 300만~800만 별도. 계약추진비 50만은 어떤 경우에도 환불되지 않음.",
+      "source": "https://wedfairday.com/wedding-hall/hall/38413/"
+    },
+    {
+      "id": "conrad",
+      "name": "콘래드 서울",
+      "short": "콘래드",
+      "district": "영등포구",
+      "region": "downtown",
+      "grade": 5,
+      "hall": "그랜드볼룸",
+      "food": [
+        17.6,
+        18.7
+      ],
+      "food_disclosed": "17.6",
+      "guarantee_min": 250,
+      "capacity_max": 500,
+      "venue": [
+        0,
+        0
+      ],
+      "decor": [
+        3674,
+        3674
+      ],
+      "total300": 8954,
+      "drink": {
+        "per_person": 8800
+      },
+      "tags": [
+        "5성",
+        "필수연출 3,674만",
+        "위약금 29일~당일 35%"
+      ],
+      "notes": "꽃·AV 등 필수연출 3,674만 포함. 29일 전~당일 위약금 35%로 기준(40~70%)보다 유리.",
+      "source": "https://wedfairday.com/wedding-hall/hall/38720/"
+    },
+    {
+      "id": "parnas",
+      "name": "그랜드 인터컨티넨탈 서울 파르나스",
+      "short": "파르나스",
+      "district": "강남구",
+      "region": "gangnam",
+      "grade": 5,
+      "hall": "그랜드볼룸",
+      "food": [
+        18,
+        25
+      ],
+      "food_disclosed": "18",
+      "guarantee_min": 300,
+      "capacity_max": null,
+      "venue": [
+        880,
+        880
+      ],
+      "decor": [
+        2950,
+        2950
+      ],
+      "total300": 9230,
+      "drink": {
+        "per_person": 12000
+      },
+      "tags": [
+        "5성",
+        "크리스탈비즈 1,100만 선택",
+        "맥주 1.2만·소주 1.8만"
+      ],
+      "notes": "그랜드볼룸 보증 300명. 크리스탈 비즈장식 1,100만, 웨딩 연주 5중주 150만 선택.",
+      "source": "https://wedfairday.com/wedding-hall/hall/38285/"
+    }
+  ],
+  "reference": [
+    {
+      "name": "포시즌스 호텔 서울",
+      "hall": "누리볼룸",
+      "total300": 8960,
+      "note": "공시 21만 × 300명 + 2,660만"
+    },
+    {
+      "name": "호텔신라 다이너스티홀",
+      "hall": "다이너스티홀",
+      "total300": null,
+      "note": "1억 전후 · 참가격 미공개"
+    }
+  ],
+  "cautions": [
+    {
+      "h": "위약금이 가장 유리한 곳",
+      "d": "콘래드 · 29일 전~당일 35%",
+      "k": "em"
+    },
+    {
+      "h": "150일 전 취소도 공제",
+      "d": "페어몬트 · 추진비 100만",
+      "k": "ro"
+    },
+    {
+      "h": "환불 불가 추진비",
+      "d": "웨스틴 조선 · 50만",
+      "k": "ro"
+    },
+    {
+      "h": "총액에 빠진 필수 비용",
+      "d": "JW AV·LED 550만",
+      "k": "am"
+    },
+    {
+      "h": "선택 시 1,100만 추가",
+      "d": "파르나스 크리스탈비즈",
+      "k": "am"
+    }
+  ]
+}
