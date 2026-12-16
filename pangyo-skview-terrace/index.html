@@ -7,7 +7,7 @@
 <meta name="description" content="판교 SK VIEW Terrace(성남시 분당구 대장동 590) 84㎡·76㎡ 실거래가, 전세가율, 갭, 매물 호가, 인근 단지 비교를 그래프로 보는 대시보드. 국토교통부 실거래가 기준, 매주 갱신.">
 <meta name="theme-color" content="#07090c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307090c'/%3E%3Cpath d='M8 21l5-7 4 4 7-9' fill='none' stroke='%2334d399' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261216k">
+<link rel="stylesheet" href="styles.css?v=20261216n">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -40,9 +40,14 @@
     <article class="tile c12 sim" id="sim-tile">
       <div class="tile-head">
         <div class="t-title">대출 · 자금 · 이자 시뮬레이터</div>
+        <div class="sim-modes" id="sim-mode" role="group" aria-label="매수·전세 모드">
+          <button type="button" data-mode="buy" aria-pressed="true">매수 <i>주담대</i></button>
+          <button type="button" data-mode="rent" aria-pressed="false">전세 <i>전세대출</i></button>
+        </div>
         <span class="badge cy" id="sim-basis">2026-12 기준</span>
       </div>
 
+      <div class="sim-panel" id="sim-buy">
       <div class="sim-ctrl">
         <div class="sim-row">
           <div class="sim-lab">매수가</div>
@@ -103,6 +108,66 @@
           <div class="tile-foot" id="sim-rate-foot"></div>
         </div>
       </div>
+      </div>
+
+      <div class="sim-panel" id="sim-rent" hidden>
+        <div class="sim-ctrl">
+          <div class="sim-row">
+            <div class="sim-lab">보증금</div>
+            <div class="sim-body">
+              <div class="sim-price-row">
+                <b id="j-deposit-val">8.0억</b>
+                <span id="j-deposit-sub">84㎡ 중위</span>
+              </div>
+              <input type="range" id="j-deposit" min="60000" max="100000" step="500" value="80000" aria-label="전세 보증금 (억원)">
+              <div class="sim-scale muted"><span>6억</span><span>8억</span><span>10억</span></div>
+              <div class="chips" id="j-presets"></div>
+            </div>
+          </div>
+          <div class="sim-row">
+            <div class="sim-lab">보증 · 차주</div>
+            <div class="sim-body">
+              <div class="chips" id="j-providers"></div>
+            </div>
+          </div>
+          <div class="sim-row">
+            <div class="sim-lab">금리</div>
+            <div class="sim-body">
+              <div class="chips" id="j-rates"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sim-kpis" id="j-kpis"></div>
+
+        <div class="sim-charts">
+          <div class="sim-chart">
+            <div class="sub-head">
+              <div class="sub-title">자금 구성 · 보증금별</div>
+              <div class="legend-inline">
+                <span><i class="dot cy"></i>전세대출</span>
+                <span><i class="dot am"></i>필요 현금</span>
+              </div>
+            </div>
+            <div class="chart-box h230"><canvas id="chart-j-fund"></canvas></div>
+            <div class="tile-foot" id="j-fund-foot"></div>
+          </div>
+          <div class="sim-chart">
+            <div class="sub-head">
+              <div class="sub-title">월 현금흐름 · 금리별</div>
+              <div class="legend-inline">
+                <span><i class="dot ro"></i>이자</span>
+                <span><i class="dot em"></i>원금</span>
+              </div>
+            </div>
+            <div class="chart-box h230"><canvas id="chart-j-rate"></canvas></div>
+            <div class="tile-foot" id="j-rate-foot"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cmp" id="sim-cmp" aria-label="매수 vs 전세 요약 비교"></div>
+      <div class="tile-foot" id="sim-cmp-foot">매수 기준선 = 84㎡ 최근 실거래 · 생애최초 70%·6억캡 · 감정가 90% · 연 5.12% · 30년 원리금균등</div>
     </article>
 
     <!-- 2. 그래프 ① 매매 실거래가 추이 -->
@@ -225,6 +290,6 @@
   </footer>
 </main>
 
-<script src="app.js?v=20261216m"></script>
+<script src="app.js?v=20261216n"></script>
 </body>
 </html>
