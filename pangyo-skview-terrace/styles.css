@@ -585,7 +585,7 @@ footer #foot-notes div { margin: 2px 0; }
   font-variant-numeric: tabular-nums;
 }
 .sim-price-row span { font-size: 11px; color: var(--ink-3); }
-#sim-price {
+#sim-price, #j-deposit {
   display: block;
   width: 100%;
   height: 22px;
