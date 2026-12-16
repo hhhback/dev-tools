@@ -27,6 +27,28 @@ let POLICY = POLICY_BASE, RATES = RATES_BASE;
 const sim = { price: 138000, borrower: 'first', appraisal: true, rate: 5.12 };
 let simRaf = 0;
 
+/* 전세대출 기준 (2026-12 보증기관·한도·금리). data.json의 jeonse 블록으로 덮어씀 */
+const JEONSE_BASE = {
+  as_of: '2026-12', rate_avg: 4.7, rate_range: [4.0, 5.6], presets: [4.3, 4.7, 5.2],
+  deposit_min: 60000, deposit_max: 100000, deposit_step: 500,
+  deposit_presets: [
+    { deposit: 70000, tag: 'HUG·HF 상한' },
+    { deposit: 73500, tag: '최근 전세' },
+    { deposit: 80000, tag: '84㎡ 중위' },
+    { deposit: 85000, tag: '고층 신규' }
+  ],
+  ratio: 80,
+  providers: {
+    sgi: { short: 'SGI', label: '무주택 · SGI', cap: 50000, deposit_max: 100000, note: '최대 5억 · 10억↓' },
+    hug: { short: 'HUG/HF', label: '무주택 · HUG/HF', cap: 40000, deposit_max: 70000, note: '최대 4억 · 7억↓만' },
+    one: { short: '1주택', label: '1주택자', cap: 20000, deposit_max: 100000, note: '최대 2억' }
+  }
+};
+let JEONSE = JEONSE_BASE;
+const jeonse = { deposit: 80000, provider: 'sgi', rate: 4.7 };
+let simMode = 'buy';
+let jRaf = 0;
+
 /* ---------------- helpers ---------------- */
 function eok(v) {
   if (v === null || v === undefined || isNaN(v)) return '—';
@@ -70,6 +92,7 @@ function decToLabel(x) {
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function eok1(v) { return (v / 10000).toFixed(1) + '억'; }
+function eok2(v) { return (v / 10000).toFixed(2).replace(/0$/, '') + '억'; }
 function manWon(v) { return Math.round(v).toLocaleString() + '만'; }
 
 /* 고정 간격 눈금: min/max 가 간격의 배수가 아니어도 깔끔한 값만 남깁니다 */
@@ -230,7 +253,7 @@ const stackLabelPlugin = {
         const p = el.getProps(['x', 'y', 'base'], true);
         const span = horiz ? Math.abs(p.x - p.base) : Math.abs(p.y - p.base);
         if (span < ctx.measureText(txt).width + 10) return;
-        ctx.fillStyle = ds.inlineColor || '#06121a';
+        ctx.fillStyle = Array.isArray(ds.inlineColor) ? (ds.inlineColor[idx] || '#06121a') : (ds.inlineColor || '#06121a');
         if (horiz) ctx.fillText(txt, (p.x + p.base) / 2, p.y);
         else ctx.fillText(txt, p.x, (p.y + p.base) / 2);
       });
@@ -279,6 +302,39 @@ const cliffDividerPlugin = {
     ctx.lineTo(area.right, y);
     ctx.stroke();
     ctx.restore();
+  }
+};
+
+/* 세로 기준선 (가로 막대 차트용) */
+const vLinePlugin = {
+  id: 'vLines',
+  beforeDatasetsDraw(chart) {
+    const ds0 = chart.data.datasets[0];
+    if (!ds0 || !ds0.vLines) return;
+    const xs = chart.scales.x, area = chart.chartArea;
+    if (!xs || !area) return;
+    const ctx = chart.ctx;
+    ds0.vLines.forEach(v => {
+      const x = xs.getPixelForValue(v.value);
+      if (x < area.left - .5 || x > area.right + .5) return;
+      ctx.save();
+      ctx.beginPath();
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = v.color || 'rgba(251,113,133,.65)';
+      ctx.moveTo(x, area.top);
+      ctx.lineTo(x, area.bottom);
+      ctx.stroke();
+      if (v.label) {
+        ctx.setLineDash([]);
+        ctx.font = '700 9.5px ' + Chart.defaults.font.family;
+        ctx.fillStyle = v.color || C.ro;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(v.label, x, area.top - 3);
+      }
+      ctx.restore();
+    });
   }
 };
 
@@ -1121,6 +1177,320 @@ function updateSim(redraw) {
   if (redraw && window.Chart) redrawSimCharts();
 }
 
+/* ---------------- 전세대출 시뮬레이터 ---------------- */
+function jeonseCalc(deposit, provider, ratePct) {
+  const p = JEONSE.providers[provider] || JEONSE.providers.sgi;
+  const ratio = JEONSE.ratio || 80;
+  const allowed = deposit <= (p.deposit_max || 0) + 1e-6;
+  const byRatio = deposit * ratio / 100;
+  const loan = allowed ? Math.min(byRatio, p.cap) : 0;
+  const cash = Math.max(0, deposit - loan);
+  const interest = loan * ratePct / 100 / 12;        // 만기일시상환: 매달 이자만
+  return { deposit, provider, p, ratio, allowed, byRatio, loan, cash, interest, ratePct, capped: allowed && byRatio > p.cap + 1e-6 };
+}
+
+/* 매수 기준선: 84㎡ 최근 실거래 · 생애최초 · 감정가 90% · 5대은행 평균금리 */
+function buyBaseline() {
+  return simCalc(M.latest.price, 'first', true, RATES.avg_new);
+}
+
+function jDepositPresets() {
+  const seen = new Set();
+  return (JEONSE.deposit_presets || []).filter(p => {
+    if (!p || seen.has(p.deposit)) return false;
+    seen.add(p.deposit);
+    return true;
+  });
+}
+function jRatePresets() {
+  const arr = (JEONSE.presets || []).slice();
+  return arr.length ? arr : [4.3, JEONSE.rate_avg, 5.2];
+}
+function jIsAvg(r) { return Math.abs(r - JEONSE.rate_avg) < 0.005; }
+function jDepositSub(v) {
+  const hit = jDepositPresets().find(p => p.deposit === v);
+  return hit ? hit.tag : '직접 설정';
+}
+
+function buildJeonseControls() {
+  document.getElementById('j-presets').innerHTML = jDepositPresets().map(p =>
+    `<button type="button" data-deposit="${p.deposit}"><b>${eok2(p.deposit)}</b><i>${p.tag}</i></button>`).join('');
+  document.getElementById('j-providers').innerHTML = Object.keys(JEONSE.providers).map(k => {
+    const p = JEONSE.providers[k];
+    return `<button type="button" data-p="${k}">${p.label} <i>${p.note}</i></button>`;
+  }).join('');
+  document.getElementById('j-rates').innerHTML = jRatePresets().map(r =>
+    `<button type="button" data-rate="${r}">${Number(r).toFixed(1)}%${jIsAvg(r) ? ' <i>시중 평균</i>' : ''}</button>`).join('');
+  const sl = document.getElementById('j-deposit');
+  sl.min = JEONSE.deposit_min || 60000;
+  sl.max = JEONSE.deposit_max || 100000;
+  sl.step = JEONSE.deposit_step || 500;
+}
+
+function initJeonse() {
+  const presets = jDepositPresets();
+  const mid = presets.find(p => p.deposit === 80000) || presets[Math.floor(presets.length / 2)];
+  jeonse.deposit = mid ? mid.deposit : 80000;
+  jeonse.provider = 'sgi';
+  jeonse.rate = JEONSE.rate_avg || 4.7;
+  buildJeonseControls();
+  updateJeonse(false);
+}
+
+function renderJeonseKpis(j) {
+  const buy = buyBaseline();
+  const save = buy.cashTotal - j.cash;
+  const p = j.p;
+  const saveCard = { tone: 'ro', label: '매수 대비 현금 여유', value: eok(save), badge: '생애최초 대비', badgeTone: 'ro', note: `매수 ${eokShort(buy.cashTotal)} − 전세 ${eokShort(j.cash)}` };
+  const cards = j.allowed ? [
+    { tone: 'cy', label: '최대 전세대출', value: eok(j.loan), badge: j.capped ? `한도 ${eokShort(p.cap, 0)} 캡` : `보증금 ${j.ratio}%`, badgeTone: 'cy', note: j.capped ? `보증금 ${j.ratio}% ${eokShort(j.byRatio)} → 한도 적용` : `${p.short} · 보증금 ${j.ratio}%` },
+    { tone: 'am', label: '필요 현금 (보증금−대출)', value: eok(j.cash), badge: `${Math.round(j.cash / j.deposit * 100)}%`, badgeTone: 'am', note: `${eokShort(j.deposit)} − 대출 ${eokShort(j.loan)}` },
+    { tone: 'em', label: '월 이자 (만기일시)', value: manWon(j.interest), badge: `${Number(j.ratePct).toFixed(1)}%`, badgeTone: 'em', note: `원금 없음 · 대출 ${eokShort(j.loan)}` },
+    saveCard
+  ] : [
+    { tone: 'ro', label: '최대 전세대출', value: '취급 불가', badge: `${eokShort(p.deposit_max, 0)} 초과`, badgeTone: 'ro', note: `${p.short} 상한 · SGI로 전환` },
+    { tone: 'am', label: '필요 현금 (보증금−대출)', value: eok(j.deposit), badge: '100%', badgeTone: 'am', note: `대출 불가 → 보증금 전액` },
+    { tone: 'em', label: '월 이자 (만기일시)', value: '—', badge: '대출 0', badgeTone: 'em', note: '보증 없음 · 이자 없음' },
+    saveCard
+  ];
+  document.getElementById('j-kpis').innerHTML = cards.map(k => `
+    <div class="skpi ${k.tone}">
+      <div class="label">${k.label}</div>
+      <div class="row"><div class="value">${k.value}</div><span class="badge ${k.badgeTone}">${k.badge}</span></div>
+      <div class="note">${k.note}</div>
+    </div>`).join('');
+}
+
+function buildJeonseFund(j) {
+  const deposits = jDepositPresets().map(p => p.deposit);
+  const rows = deposits.map(d => jeonseCalc(d, jeonse.provider, jeonse.rate));
+  const labels = deposits.map(eok2);
+  const loans = rows.map(r => Math.round(r.loan));
+  const cashes = rows.map(r => Math.round(r.cash));
+  const blocked = rows.map(r => !r.allowed);
+  const xMax = Math.max(20000, Math.ceil((Math.max(...deposits) * 1.04) / 20000) * 20000);
+  const selIdx = deposits.findIndex(d => d === jeonse.deposit);
+
+  const dsLoan = {
+    label: '전세대출', data: loans,
+    backgroundColor: 'rgba(34,211,238,.82)', hoverBackgroundColor: 'rgba(34,211,238,1)',
+    borderColor: C.cy, borderWidth: 1, borderRadius: 4,
+    inlineLabels: loans.map((v, i) => (blocked[i] || !v ? '' : eokShort(v))),
+    inlineColor: '#04202a',
+    bandIndex: selIdx
+  };
+  const dsCash = {
+    label: '필요 현금', data: cashes,
+    backgroundColor: cashes.map((v, i) => (blocked[i] ? 'rgba(163,177,194,.34)' : 'rgba(251,191,36,.78)')),
+    hoverBackgroundColor: cashes.map((v, i) => (blocked[i] ? 'rgba(163,177,194,.52)' : 'rgba(251,191,36,1)')),
+    borderColor: cashes.map((v, i) => (blocked[i] ? 'rgba(163,177,194,.45)' : C.am)),
+    borderWidth: 1,
+    inlineLabels: cashes.map((v, i) => (blocked[i] ? '취급 불가' : eokShort(v))),
+    inlineColor: cashes.map((v, i) => (blocked[i] ? C.ink2 : '#221604'))
+  };
+  const limit = j.p.deposit_max;
+  if (limit && limit < xMax) {
+    dsLoan.vLines = [{ value: limit, color: 'rgba(251,113,133,.7)', label: `${eokShort(limit, 0)} 상한` }];
+  }
+
+  destroy('jFund');
+  charts.jFund = new Chart(document.getElementById('chart-j-fund'), {
+    type: 'bar',
+    data: { labels, datasets: [dsLoan, dsCash] },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      layout: { padding: { top: 13, right: 10 } },
+      interaction: { mode: 'index', intersect: false, axis: 'y' },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: items => `보증금 ${eok(deposits[items[0].dataIndex])}`,
+            label: it => `${it.dataset.label} ${eok(it.raw)}`,
+            afterBody: items => {
+              const i = items[0].dataIndex;
+              const r = rows[i];
+              if (!r.allowed) return ['취급 불가 — 보증기관 한도 초과'];
+              return [`이자 ${manWon(r.interest)}/월`, r.capped ? `한도 ${eokShort(r.p.cap, 0)} 캡` : ''].filter(Boolean);
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          stacked: true, min: 0, max: xMax,
+          afterBuildTicks: fixedTicks(20000),
+          grid: { color: C.grid, drawTicks: false },
+          border: { display: false },
+          ticks: { color: C.ink3, font: { size: 9 }, padding: 3, callback: v => (v === 0 ? '0' : eokShort(v, 0)), maxTicksLimit: 7 }
+        },
+        y: {
+          stacked: true, grid: { display: false }, border: { display: false },
+          ticks: { color: C.ink2, font: { size: 10.5 }, padding: 2 }
+        }
+      }
+    },
+    plugins: [stackLabelPlugin, rowBandPlugin, vLinePlugin]
+  });
+}
+
+function buildJeonseRate(j) {
+  const rates = jRatePresets();
+  const buy = buyBaseline();
+  const rows = rates.map(r => jeonseCalc(jeonse.deposit, jeonse.provider, r));
+  const labels = rates.map(r => Number(r).toFixed(1) + '%');
+  const interest = rows.map(r => Math.round(r.interest));
+  const principal = rows.map(() => 0);
+  labels.push('매수');
+  interest.push(Math.round(buy.interest));
+  principal.push(Math.round(buy.principal));
+  const totals = interest.map((v, i) => v + principal[i]);
+  const sel = rates.findIndex(r => Math.abs(r - jeonse.rate) < 1e-6);
+  const nRent = rates.length;
+  const maxPay = Math.max(...totals, 1);
+  const step = maxPay >= 300 ? 100 : maxPay >= 140 ? 50 : 25;
+  const yMax = Math.ceil((maxPay * 1.16) / step) * step;
+
+  const intColors = totals.map((v, i) => {
+    if (i === nRent) return 'rgba(251,113,133,.9)';
+    if (i === sel) return 'rgba(251,113,133,.88)';
+    return 'rgba(251,113,133,.28)';
+  });
+  const dsInt = {
+    label: '이자', data: interest, stack: 'pay',
+    backgroundColor: intColors,
+    hoverBackgroundColor: 'rgba(251,113,133,1)',
+    borderColor: intColors, borderWidth: 1, borderRadius: 4, barPercentage: .58,
+    topLabels: totals.map((v, i) => (i === nRent || i === sel ? manWon(v) : ''))
+  };
+  const dsPri = {
+    label: '원금', data: principal, stack: 'pay',
+    backgroundColor: 'rgba(52,211,153,.85)',
+    hoverBackgroundColor: 'rgba(52,211,153,1)',
+    borderColor: C.em, borderWidth: 1, borderRadius: 4, barPercentage: .58
+  };
+
+  destroy('jRate');
+  charts.jRate = new Chart(document.getElementById('chart-j-rate'), {
+    type: 'bar',
+    data: { labels, datasets: [dsPri, dsInt] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      layout: { padding: { top: 20, right: 6 } },
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: items => {
+              const i = items[0].dataIndex;
+              return i === nRent ? `매수 ${eok1(M.latest.price)} · 생애최초` : `전세 연 ${Number(rates[i]).toFixed(1)}%`;
+            },
+            label: it => `${it.dataset.label} ${manWon(it.raw)}`,
+            afterBody: items => {
+              const i = items[0].dataIndex;
+              if (i === nRent) return `월 원리금 ${manWon(totals[i])} · 30년 원리금균등`;
+              return rows[i].allowed ? `이자만 ${manWon(totals[i])} · 만기일시` : '취급 불가 (보증 한도 초과)';
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          stacked: true, grid: { display: false }, border: { display: false },
+          ticks: {
+            color: labels.map((v, i) => (i === nRent || i === sel ? C.ink : C.ink3)),
+            font: { size: 10.5, weight: '600' }, padding: 2
+          }
+        },
+        y: {
+          stacked: true, min: 0, max: yMax,
+          afterBuildTicks: fixedTicks(step),
+          grid: { color: C.grid, drawTicks: false }, border: { display: false },
+          ticks: { color: C.ink3, font: { size: 9 }, padding: 3, callback: v => v + '만' }
+        }
+      }
+    },
+    plugins: [topTotalPlugin]
+  });
+}
+
+function redrawJeonseCharts() {
+  if (!window.Chart) return;
+  const j = jeonseCalc(jeonse.deposit, jeonse.provider, jeonse.rate);
+  buildJeonseFund(j);
+  buildJeonseRate(j);
+}
+
+function updateJeonse(redraw) {
+  document.getElementById('j-deposit').value = jeonse.deposit;
+  document.getElementById('j-deposit-val').textContent = eok2(jeonse.deposit);
+  document.getElementById('j-deposit-sub').textContent = jDepositSub(jeonse.deposit);
+  document.querySelectorAll('#j-presets button').forEach(b =>
+    b.setAttribute('aria-pressed', Number(b.dataset.deposit) === jeonse.deposit ? 'true' : 'false'));
+  document.querySelectorAll('#j-providers button').forEach(b =>
+    b.setAttribute('aria-pressed', b.dataset.p === jeonse.provider ? 'true' : 'false'));
+  document.querySelectorAll('#j-rates button').forEach(b =>
+    b.setAttribute('aria-pressed', Number(b.dataset.rate) === jeonse.rate ? 'true' : 'false'));
+
+  const j = jeonseCalc(jeonse.deposit, jeonse.provider, jeonse.rate);
+  renderJeonseKpis(j);
+
+  const footFund = document.getElementById('j-fund-foot');
+  if (j.p.short === 'SGI') footFund.textContent = `SGI · 보증금 ${j.ratio}% 이내 최대 ${eokShort(j.p.cap, 0)} · 7억 초과 전세는 사실상 SGI만`;
+  else if (j.p.short === 'HUG/HF') footFund.textContent = `HUG/HF · 수도권 보증금 ${eokShort(j.p.deposit_max, 0)} 이하만 · 최대 ${eokShort(j.p.cap, 0)}(청년·신혼 4.5억)`;
+  else footFund.textContent = `1주택자 · 보증 3사 공통 ${eokShort(j.p.cap, 0)} 캡 · 이자는 DSR에 반영`;
+
+  document.getElementById('j-rate-foot').textContent =
+    `만기일시(매달 이자만) · 시중은행 평균 ${Number(JEONSE.rate_avg).toFixed(1)}%(${JEONSE.rate_range ? JEONSE.rate_range.join('~') : '4.0~5.6'}%)`;
+
+  renderCompare();
+  if (redraw && simMode === 'rent' && window.Chart) redrawJeonseCharts();
+}
+
+function renderCompare() {
+  const el = document.getElementById('sim-cmp');
+  if (!el || !M) return;
+  const buy = buyBaseline();
+  const j = jeonseCalc(jeonse.deposit, jeonse.provider, jeonse.rate);
+  const save = buy.cashTotal - j.cash;
+  const rentSub = j.allowed
+    ? `${eok2(jeonse.deposit)} · ${j.p.short} ${eokShort(j.loan)}`
+    : `${eok2(jeonse.deposit)} · ${j.p.short} 불가`;
+  el.innerHTML = `
+    <div class="cmp-row buy">
+      <span class="tag">매수</span>
+      <span class="sub">${eok2(M.latest.price)} · 생애최초 · 감정가 90%</span>
+      <span class="kv">현금 <b>${eokShort(buy.cashTotal)}</b></span>
+      <span class="kv">월 <b>${manWon(buy.payment)}</b><em>원금 ${manWon(buy.principal)}+이자 ${manWon(buy.interest)}</em></span>
+      <span class="flag ro">무주택 상실</span>
+    </div>
+    <div class="cmp-row rent">
+      <span class="tag">전세</span>
+      <span class="sub">${rentSub}</span>
+      <span class="kv">현금 <b>${eokShort(j.cash)}</b></span>
+      <span class="kv">월 <b>${j.allowed ? manWon(j.interest) : '—'}</b><em>${j.allowed ? '이자만 · 만기일시' : '취급 불가'}</em></span>
+      <span class="kv">현금 여유 <b style="color:#6ee7b7">${save >= 0 ? '+' : '−'}${eokShort(Math.abs(save))}</b></span>
+      <span class="flag em">청약자격 유지</span>
+    </div>`;
+  const foot = document.getElementById('sim-cmp-foot');
+  if (foot) foot.textContent = `매수 기준선 = ${eok2(M.latest.price)} · 생애최초 ${POLICY.ltv_first}%·${eokShort(POLICY.cap_le15, 0)}캡 · 감정가 ${POLICY.appraisal_pct}% · 연 ${Number(RATES.avg_new).toFixed(2)}% · 30년 원리금균등`;
+}
+
+function setSimMode(mode) {
+  simMode = mode;
+  document.querySelectorAll('#sim-mode button').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  const buyPanel = document.getElementById('sim-buy');
+  const rentPanel = document.getElementById('sim-rent');
+  if (buyPanel) buyPanel.hidden = mode !== 'buy';
+  if (rentPanel) rentPanel.hidden = mode !== 'rent';
+  if (!window.Chart) return;
+  if (mode === 'rent') redrawJeonseCharts();
+  else redrawSimCharts();
+}
+
 /* ---------------- ⑥ 체크포인트 ---------------- */
 const ICON = {
   layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 14l9 5 9-5"/></svg>',
@@ -1321,6 +1691,37 @@ function bind() {
     sim.rate = Number(b.dataset.rate);
     updateSim(true);
   });
+
+  // 전세대출 시뮬레이터
+  document.getElementById('sim-mode').addEventListener('click', e => {
+    const b = e.target.closest('button[data-mode]');
+    if (!b || b.dataset.mode === simMode) return;
+    setSimMode(b.dataset.mode);
+  });
+  document.getElementById('j-deposit').addEventListener('input', e => {
+    jeonse.deposit = Number(e.target.value);
+    updateJeonse(false);
+    if (jRaf) cancelAnimationFrame(jRaf);
+    jRaf = requestAnimationFrame(() => { jRaf = 0; if (simMode === 'rent') redrawJeonseCharts(); });
+  });
+  document.getElementById('j-presets').addEventListener('click', e => {
+    const b = e.target.closest('button[data-deposit]');
+    if (!b) return;
+    jeonse.deposit = Number(b.dataset.deposit);
+    updateJeonse(true);
+  });
+  document.getElementById('j-providers').addEventListener('click', e => {
+    const b = e.target.closest('button[data-p]');
+    if (!b) return;
+    jeonse.provider = b.dataset.p;
+    updateJeonse(true);
+  });
+  document.getElementById('j-rates').addEventListener('click', e => {
+    const b = e.target.closest('button[data-rate]');
+    if (!b) return;
+    jeonse.rate = Number(b.dataset.rate);
+    updateJeonse(true);
+  });
 }
 
 /* ---------------- boot ---------------- */
@@ -1336,6 +1737,8 @@ async function boot() {
   }
   POLICY = Object.assign({}, POLICY_BASE, DATA.policy || {});
   RATES = Object.assign({}, RATES_BASE, DATA.rates || {});
+  JEONSE = Object.assign({}, JEONSE_BASE, DATA.jeonse || {});
+  JEONSE.providers = Object.assign({}, JEONSE_BASE.providers, (DATA.jeonse && DATA.jeonse.providers) || {});
   derive();
   renderMeta();
   kpiHTML();
@@ -1345,6 +1748,7 @@ async function boot() {
   renderTable();
   bind();
   initSim();
+  initJeonse();
 
   if (window.Chart) {
     chartDefaults();

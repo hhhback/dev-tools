@@ -260,5 +260,28 @@
     "fixed5y_range": [4.34, 6.39],
     "variable6m_range": [4.42, 6.51],
     "presets": [4.5, 5.12, 5.5, 6.0]
+  },
+  "jeonse": {
+    "as_of": "2026-12",
+    "rate_avg": 4.7,
+    "rate_range": [4.0, 5.6],
+    "presets": [4.3, 4.7, 5.2],
+    "ratio": 80,
+    "deposit_min": 60000,
+    "deposit_max": 100000,
+    "deposit_step": 500,
+    "deposit_presets": [
+      { "deposit": 70000, "tag": "HUG·HF 상한" },
+      { "deposit": 73500, "tag": "최근 전세" },
+      { "deposit": 80000, "tag": "84㎡ 중위" },
+      { "deposit": 85000, "tag": "고층 신규" }
+    ],
+    "providers": {
+      "sgi": { "short": "SGI", "label": "무주택 · SGI", "cap": 50000, "deposit_max": 100000, "note": "최대 5억 · 10억↓" },
+      "hug": { "short": "HUG/HF", "label": "무주택 · HUG/HF", "cap": 40000, "deposit_max": 70000, "note": "최대 4억 · 7억↓만" },
+      "one": { "short": "1주택", "label": "1주택자", "cap": 20000, "deposit_max": 100000, "note": "최대 2억" }
+    },
+    "note": "2026-12 금감원·은행연합회 공시 기준. 수도권·규제지역 연립/도시형생활주택 — 보증비율 80%. HUG·HF는 수도권 보증금 7억 이하만(최대 4억, 청년·신혼 4.5억), SGI는 10억 이하 최대 5억(선순위 채권+전세대출 ≤ 시세 80~90%), 1주택자는 보증 3사 공통 2억 캡(이자 DSR 반영). 금리는 시중은행 전세대출 평균 연 4.7%(4.0~5.6%), 만기일시상환."
   }
+
 }
