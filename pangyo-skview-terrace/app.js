@@ -8,6 +8,25 @@ let M = null;                       // 파생 지표 모음
 const state = { saleArea: 'all', tab: 'sale', tableArea: 'all', expanded: false };
 const charts = {};
 
+/* 정책·금융 기준 (data.json의 policy / rates 블록으로 덮어씀, 없으면 기본값) */
+const POLICY_BASE = {
+  as_of: '2026-12', region: '성남시 분당구', land_permit: '2026-12-31',
+  ltv_general: 40, ltv_first: 70, ltv_multi: 0, first_movein_months: 6,
+  threshold_hi: 150000, threshold_top: 250000,
+  cap_le15: 60000, cap_gt15_le25: 40000, cap_gt25: 20000,
+  stress_dsr: 3.0, dsr_limit: 40,
+  appraisal_pct: 90, appraisal_range: [85, 95], defense_deduction: 4800,
+  acq_tax_rate: 3.3, first_tax_deduction: 200, first_tax_max_price: 120000
+};
+const RATES_BASE = {
+  as_of: '2026-12', base_rate: 3.25, cokix: 3.74, avg_new: 5.12,
+  fixed5y_range: [4.34, 6.39], variable6m_range: [4.42, 6.51],
+  presets: [4.5, 5.12, 5.5, 6.0]
+};
+let POLICY = POLICY_BASE, RATES = RATES_BASE;
+const sim = { price: 138000, borrower: 'general', appraisal: true, rate: 5.12 };
+let simRaf = 0;
+
 /* ---------------- helpers ---------------- */
 function eok(v) {
   if (v === null || v === undefined || isNaN(v)) return '—';
@@ -50,6 +69,8 @@ function decToLabel(x) {
   return `${y} ${mo}월`;
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function eok1(v) { return (v / 10000).toFixed(1) + '억'; }
+function manWon(v) { return Math.round(v).toLocaleString() + '만'; }
 
 /* 고정 간격 눈금: min/max 가 간격의 배수가 아니어도 깔끔한 값만 남깁니다 */
 function fixedTicks(step, anchor) {
@@ -189,6 +210,100 @@ const pointMarkerPlugin = {
 };
 
 function destroy(key) { if (charts[key]) { charts[key].destroy(); charts[key] = null; } }
+
+/* 스택 막대 안쪽 수치 라벨 */
+const stackLabelPlugin = {
+  id: 'stackLabel',
+  afterDatasetsDraw(chart) {
+    const horiz = chart.options.indexAxis === 'y';
+    const ctx = chart.ctx;
+    chart.data.datasets.forEach((ds, i) => {
+      if (!ds.inlineLabels) return;
+      const meta = chart.getDatasetMeta(i);
+      ctx.save();
+      ctx.font = '700 10px ' + Chart.defaults.font.family;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      meta.data.forEach((el, idx) => {
+        const txt = ds.inlineLabels[idx];
+        if (!txt) return;
+        const p = el.getProps(['x', 'y', 'base'], true);
+        const span = horiz ? Math.abs(p.x - p.base) : Math.abs(p.y - p.base);
+        if (span < ctx.measureText(txt).width + 10) return;
+        ctx.fillStyle = ds.inlineColor || '#06121a';
+        if (horiz) ctx.fillText(txt, (p.x + p.base) / 2, p.y);
+        else ctx.fillText(txt, p.x, (p.y + p.base) / 2);
+      });
+      ctx.restore();
+    });
+  }
+};
+
+/* 선택된 가로 막대 행 하이라이트 밴드 */
+const rowBandPlugin = {
+  id: 'rowBand',
+  beforeDatasetsDraw(chart) {
+    const ds0 = chart.data.datasets[0];
+    if (!ds0 || ds0.bandIndex === undefined || ds0.bandIndex < 0) return;
+    const ys = chart.scales.y, area = chart.chartArea;
+    if (!ys || !area) return;
+    const n = chart.data.labels.length;
+    const h = (Math.abs(ys.height) / n) * 0.82;
+    const y = ys.getPixelForValue(ds0.bandIndex);
+    const ctx = chart.ctx;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,.055)';
+    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(area.left, y - h / 2, area.right - area.left, h, 6); ctx.fill(); }
+    else ctx.fillRect(area.left, y - h / 2, area.right - area.left, h);
+    ctx.restore();
+  }
+};
+
+/* 15억 초과 한도 절벽 구분선 */
+const cliffDividerPlugin = {
+  id: 'cliffDivider',
+  afterDatasetsDraw(chart) {
+    const ds0 = chart.data.datasets[0];
+    if (!ds0 || !ds0.cliffBetween) return;
+    const ys = chart.scales.y, area = chart.chartArea;
+    if (!ys || !area) return;
+    const [a, b] = ds0.cliffBetween;
+    const y = (ys.getPixelForValue(a) + ys.getPixelForValue(b)) / 2;
+    const ctx = chart.ctx;
+    ctx.save();
+    ctx.beginPath();
+    ctx.setLineDash([4, 3]);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(251,113,133,.7)';
+    ctx.moveTo(area.left, y);
+    ctx.lineTo(area.right, y);
+    ctx.stroke();
+    ctx.restore();
+  }
+};
+
+/* 세로 스택 막대 상단 합계 라벨 */
+const topTotalPlugin = {
+  id: 'topTotal',
+  afterDatasetsDraw(chart) {
+    const dsLast = chart.data.datasets[chart.data.datasets.length - 1];
+    if (!dsLast || !dsLast.topLabels) return;
+    const meta = chart.getDatasetMeta(chart.data.datasets.length - 1);
+    const ctx = chart.ctx;
+    ctx.save();
+    ctx.font = '700 10.5px ' + Chart.defaults.font.family;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillStyle = C.ink;
+    dsLast.topLabels.forEach((t, i) => {
+      const el = meta.data[i];
+      if (!el || !t) return;
+      const p = el.getProps(['x', 'y'], true);
+      ctx.fillText(t, p.x, p.y - 5);
+    });
+    ctx.restore();
+  }
+};
 
 /* ---------------- derive ---------------- */
 function derive() {
@@ -728,6 +843,284 @@ function buildFloor() {
   if (f1 && f1.max) document.getElementById('floor-badge').textContent = `1층 ${eokShort(f1.max)}`;
 }
 
+/* ---------------- 정책·규제 스트립 ---------------- */
+function buildPolicy() {
+  const P = POLICY;
+  const items = [
+    { tone: 'ro', icon: 'flame', v: '투기과열 · 조정대상', s: `${P.region || '성남시 분당구'}` },
+    { tone: 'cy', icon: 'home', v: `무주택 LTV ${P.ltv_general}%`, s: `2주택 이상 ${P.ltv_multi}%` },
+    { tone: 'em', icon: 'key', v: `생애최초 ${P.ltv_first}% · 6억캡`, s: `${P.first_movein_months}개월 내 전입` },
+    { tone: 'am', icon: 'bank', v: `15억↑ 한도 ${eokShort(P.cap_gt15_le25, 0)}`, s: `25억↑ ${eokShort(P.cap_gt25, 0)}` },
+    { tone: 'vi', icon: 'gauge', v: `스트레스 DSR +${Number(P.stress_dsr).toFixed(1)}%p`, s: `DSR ${P.dsr_limit}% · 은행권` }
+  ];
+  const ar = P.appraisal_range || [85, 95];
+  const chips = [
+    `<b>토지거래허가</b> ~${P.land_permit || '2026-12-31'} · 별표 확인`,
+    `<b>연립 감정가</b> ${ar[0]}~${ar[1]}%`,
+    `<b>방공제</b> −${Number(P.defense_deduction).toLocaleString()}만`,
+    `<b>취득세</b> ${P.acq_tax_rate}%`,
+    `<b>5대은행 평균</b> ${Number(RATES.avg_new).toFixed(2)}%`
+  ];
+  document.getElementById('policy').innerHTML =
+    `<div class="policy-grid">` + items.map(i => `
+      <div class="pol ${i.tone}">
+        <div class="ic">${ICON[i.icon]}</div>
+        <div class="tx"><div class="v">${i.v}</div><div class="s">${i.s}</div></div>
+      </div>`).join('') + `</div>` +
+    `<div class="pol-chips">` + chips.map(c => `<span class="pchip">${c}</span>`).join('') + `</div>`;
+  const basis = document.getElementById('sim-basis');
+  if (basis) basis.textContent = `${P.as_of || '2026-12'} 기준`;
+}
+
+/* ---------------- 대출·자금·이자 시뮬레이터 ---------------- */
+function loanCapFor(price) {
+  if (price <= POLICY.threshold_hi) return POLICY.cap_le15;
+  if (price <= POLICY.threshold_top) return POLICY.cap_gt15_le25;
+  return POLICY.cap_gt25;
+}
+
+function simCalc(price, borrower, useAppraisal, ratePct) {
+  const ltv = borrower === 'first' ? POLICY.ltv_first : POLICY.ltv_general;
+  const collateral = Math.max(0, price * (useAppraisal ? POLICY.appraisal_pct / 100 : 1) - POLICY.defense_deduction);
+  const ltvAmount = collateral * ltv / 100;
+  const cap = loanCapFor(price);
+  const loan = Math.max(0, Math.min(ltvAmount, cap));
+  let tax = price * POLICY.acq_tax_rate / 100;
+  if (borrower === 'first' && price <= POLICY.first_tax_max_price) tax -= POLICY.first_tax_deduction;
+  tax = Math.round(Math.max(0, tax));
+  const cash = Math.max(0, price - loan);
+  const cashTotal = cash + tax;
+  const n = 360;
+  const r = ratePct / 100 / 12;
+  const payment = loan > 0 && r > 0 ? loan * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1) : (loan > 0 ? loan / n : 0);
+  const interest = loan * ratePct / 100 / 12;
+  const principal = Math.max(0, payment - interest);
+  return { ltv, collateral, ltvAmount, cap, capped: ltvAmount > cap + 1e-6, loan, tax, cash, cashTotal, payment, interest, principal, ratePct };
+}
+
+function simPresets() {
+  const list = [
+    { price: M.mk.listing_84_min, tag: '최저호가' },
+    { price: M.latest.price, tag: '최근실거래' },
+    { price: M.mk.listing_84_median, tag: '중간호가' },
+    { price: 155000, tag: '15억초과' }
+  ];
+  const seen = new Set();
+  return list.filter(p => { if (seen.has(p.price)) return false; seen.add(p.price); return true; });
+}
+function ratePresets() {
+  const arr = (RATES.presets || []).slice();
+  return arr.length ? arr : [4.5, RATES.avg_new, 5.5, 6.0];
+}
+function isAvgRate(r) { return Math.abs(r - RATES.avg_new) < 0.005; }
+function rateLabel(r) { return Number(r).toFixed(1) + '%'; }
+function simPriceSub(price) {
+  const hit = simPresets().find(p => p.price === price);
+  return hit ? hit.tag : '직접 설정';
+}
+
+function buildSimControls() {
+  document.getElementById('sim-presets').innerHTML = simPresets().map(p =>
+    `<button type="button" data-price="${p.price}"><b>${eok1(p.price)}</b><i>${p.tag}</i></button>`).join('');
+  document.getElementById('sim-rates').innerHTML = ratePresets().map(r =>
+    `<button type="button" data-rate="${r}">${rateLabel(r)}${isAvgRate(r) ? ' <i>5대은행 평균</i>' : ''}</button>`).join('');
+  document.getElementById('sim-price').value = sim.price;
+}
+
+function initSim() {
+  sim.price = clamp(Math.round(M.latest.price / 1000) * 1000, 120000, 180000);
+  sim.borrower = 'general';
+  sim.appraisal = true;
+  sim.rate = RATES.avg_new || 5.12;
+  buildSimControls();
+  updateSim(false);
+}
+
+function renderSimKpis(c) {
+  const capBadge = c.capped ? `한도 ${eokShort(c.cap, 0)} 캡` : `LTV ${c.ltv}%`;
+  const note1 = c.capped
+    ? `LTV ${eokShort(c.ltvAmount)} → 한도 적용`
+    : `담보 ${eokShort(c.collateral)} × ${c.ltv}%`;
+  const cards = [
+    { tone: 'cy', label: '최대 대출 가능액', value: eok(c.loan), badge: capBadge, badgeTone: 'cy', note: note1 },
+    { tone: 'am', label: '필요 현금 (취득세 포함)', value: eok(c.cashTotal), badge: `${Math.round(c.cashTotal / sim.price * 100)}%`, badgeTone: 'am', note: `자기자금 ${eokShort(c.cash)} + 세금 ${eokShort(c.tax)}` },
+    { tone: 'em', label: '월 상환액 (원리금균등)', value: manWon(c.payment), badge: '30년', badgeTone: 'em', note: `연 ${sim.rate.toFixed(2)}% · 첫달 원금 ${manWon(c.principal)}` },
+    { tone: 'ro', label: '초기 월 이자', value: manWon(c.interest), badge: `${c.payment > 0 ? Math.round(c.interest / c.payment * 100) : 0}%`, badgeTone: 'ro', note: `첫 달 이자 비중 · 대출 ${eokShort(c.loan)}` }
+  ];
+  document.getElementById('sim-kpis').innerHTML = cards.map(k => `
+    <div class="skpi ${k.tone}">
+      <div class="label">${k.label}</div>
+      <div class="row"><div class="value">${k.value}</div><span class="badge ${k.badgeTone}">${k.badge}</span></div>
+      <div class="note">${k.note}</div>
+    </div>`).join('');
+}
+
+function buildSimFund(c) {
+  const prices = simPresets().map(p => p.price);
+  const rows = prices.map(p => simCalc(p, sim.borrower, sim.appraisal, sim.rate));
+  const labels = prices.map(p => eok1(p));
+  const loans = rows.map(r => Math.round(r.loan));
+  const cashes = rows.map(r => Math.round(r.cash));
+  const taxes = rows.map(r => Math.round(r.tax));
+  const totals = rows.map((r, i) => loans[i] + cashes[i] + taxes[i]);
+  const xMax = Math.max(20000, Math.ceil((Math.max(...totals) * 1.05) / 20000) * 20000);
+  const selIdx = prices.findIndex(p => p === sim.price);
+  let cliff = null;
+  for (let i = 0; i < prices.length - 1; i++) {
+    if (prices[i] <= POLICY.threshold_hi && prices[i + 1] > POLICY.threshold_hi) cliff = [i, i + 1];
+  }
+  const dsLoan = {
+    label: '대출', data: loans,
+    backgroundColor: 'rgba(34,211,238,.82)', hoverBackgroundColor: 'rgba(34,211,238,1)',
+    borderColor: C.cy, borderWidth: 1, borderRadius: 4,
+    inlineLabels: loans.map(v => eokShort(v)), inlineColor: '#04202a',
+    bandIndex: selIdx, cliffBetween: cliff
+  };
+  const dsCash = {
+    label: '자기자금', data: cashes,
+    backgroundColor: 'rgba(251,191,36,.78)', hoverBackgroundColor: 'rgba(251,191,36,1)',
+    borderColor: C.am, borderWidth: 1,
+    inlineLabels: cashes.map(v => eokShort(v)), inlineColor: '#221604'
+  };
+  const dsTax = {
+    label: '취득세', data: taxes,
+    backgroundColor: 'rgba(251,113,133,.72)', hoverBackgroundColor: 'rgba(251,113,133,1)',
+    borderColor: C.ro, borderWidth: 1
+  };
+
+  destroy('simFund');
+  charts.simFund = new Chart(document.getElementById('chart-sim-fund'), {
+    type: 'bar',
+    data: { labels, datasets: [dsLoan, dsCash, dsTax] },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      layout: { padding: { top: 4, right: 10 } },
+      interaction: { mode: 'index', intersect: false, axis: 'y' },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: items => `매수가 ${eok(prices[items[0].dataIndex])}`,
+            label: it => `${it.dataset.label} ${eok(it.raw)}`,
+            afterBody: items => {
+              const i = items[0].dataIndex;
+              return [`필요 현금 ${eok(cashes[i] + taxes[i])}`, rows[i].capped ? `한도 ${eokShort(rows[i].cap, 0)} 캡` : ''].filter(Boolean);
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          stacked: true, min: 0, max: xMax,
+          afterBuildTicks: fixedTicks(40000),
+          grid: { color: C.grid, drawTicks: false },
+          border: { display: false },
+          ticks: { color: C.ink3, font: { size: 9 }, padding: 3, callback: v => eokShort(v, 0), maxTicksLimit: 6 }
+        },
+        y: {
+          stacked: true, grid: { display: false }, border: { display: false },
+          ticks: { color: C.ink2, font: { size: 10.5 }, padding: 2 }
+        }
+      }
+    },
+    plugins: [stackLabelPlugin, rowBandPlugin, cliffDividerPlugin]
+  });
+}
+
+function buildSimRate(c) {
+  const rates = ratePresets();
+  const rows = rates.map(r => simCalc(sim.price, sim.borrower, sim.appraisal, r));
+  const labels = rates.map(rateLabel);
+  const principal = rows.map(r => Math.round(r.principal));
+  const interest = rows.map(r => Math.round(r.interest));
+  const totals = rows.map((r, i) => principal[i] + interest[i]);
+  const maxPay = Math.max(...totals, 1);
+  const step = maxPay >= 300 ? 100 : maxPay >= 140 ? 50 : 25;
+  const yMax = Math.ceil((maxPay * 1.16) / step) * step;
+  const sel = rates.findIndex(r => Math.abs(r - sim.rate) < 1e-6);
+  const pick = (on, off) => rates.map((r, i) => (i === sel ? on : off));
+
+  const dsPrincipal = {
+    label: '월 원금', data: principal, stack: 'pay',
+    backgroundColor: pick('rgba(52,211,153,.9)', 'rgba(52,211,153,.34)'),
+    hoverBackgroundColor: 'rgba(52,211,153,1)',
+    borderColor: pick(C.em, 'rgba(52,211,153,.35)'), borderWidth: 1, borderRadius: 4, barPercentage: .58
+  };
+  const dsInterest = {
+    label: '초기 이자', data: interest, stack: 'pay',
+    backgroundColor: pick('rgba(251,113,133,.88)', 'rgba(251,113,133,.32)'),
+    hoverBackgroundColor: 'rgba(251,113,133,1)',
+    borderColor: pick(C.ro, 'rgba(251,113,133,.35)'), borderWidth: 1, borderRadius: 4,
+    topLabels: totals.map(v => manWon(v))
+  };
+
+  destroy('simRate');
+  charts.simRate = new Chart(document.getElementById('chart-sim-rate'), {
+    type: 'bar',
+    data: { labels, datasets: [dsPrincipal, dsInterest] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      layout: { padding: { top: 20, right: 6 } },
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: items => `연 ${rates[items[0].dataIndex]}%${isAvgRate(rates[items[0].dataIndex]) ? ' (5대은행 평균)' : ''}`,
+            label: it => `${it.dataset.label} ${manWon(it.raw)}`,
+            afterBody: items => `월 상환액 ${manWon(totals[items[0].dataIndex])}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          stacked: true, grid: { display: false }, border: { display: false },
+          ticks: {
+            color: rates.map((r, i) => (i === sel ? C.ink : C.ink3)),
+            font: { size: 10.5, weight: '600' }, padding: 2
+          }
+        },
+        y: {
+          stacked: true, min: 0, max: yMax,
+          afterBuildTicks: fixedTicks(step),
+          grid: { color: C.grid, drawTicks: false }, border: { display: false },
+          ticks: { color: C.ink3, font: { size: 9 }, padding: 3, callback: v => v + '만' }
+        }
+      }
+    },
+    plugins: [topTotalPlugin]
+  });
+}
+
+function redrawSimCharts() {
+  if (!window.Chart) return;
+  const c = simCalc(sim.price, sim.borrower, sim.appraisal, sim.rate);
+  buildSimFund(c);
+  buildSimRate(c);
+}
+
+function updateSim(redraw) {
+  document.getElementById('sim-price').value = sim.price;
+  document.getElementById('sim-price-val').textContent = eok1(sim.price);
+  document.getElementById('sim-price-sub').textContent = simPriceSub(sim.price);
+  document.querySelectorAll('#sim-presets button').forEach(b =>
+    b.setAttribute('aria-pressed', Number(b.dataset.price) === sim.price ? 'true' : 'false'));
+  document.querySelectorAll('#sim-borrower button').forEach(b =>
+    b.setAttribute('aria-pressed', b.dataset.b === sim.borrower ? 'true' : 'false'));
+  document.getElementById('sim-appraisal').setAttribute('aria-pressed', sim.appraisal ? 'true' : 'false');
+  document.querySelectorAll('#sim-rates button').forEach(b =>
+    b.setAttribute('aria-pressed', Number(b.dataset.rate) === sim.rate ? 'true' : 'false'));
+
+  const c = simCalc(sim.price, sim.borrower, sim.appraisal, sim.rate);
+  renderSimKpis(c);
+  document.getElementById('sim-fund-foot').textContent =
+    `15억 초과 시 한도 ${eokShort(POLICY.cap_le15, 0)} → ${eokShort(POLICY.cap_gt15_le25, 0)} 절벽 · 취득세 ${POLICY.acq_tax_rate}%`;
+  document.getElementById('sim-rate-foot').textContent =
+    `30년 원리금균등 · 대출 ${eokShort(c.loan)} 기준`;
+  if (redraw && window.Chart) redrawSimCharts();
+}
+
 /* ---------------- ⑥ 체크포인트 ---------------- */
 const ICON = {
   layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 14l9 5 9-5"/></svg>',
@@ -736,7 +1129,10 @@ const ICON = {
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10 12 4l8 6v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9Z"/><path d="M9 20v-6h6v6"/></svg>',
   bank: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6"/><path d="M5 10v9h14v-9"/><path d="M9 19v-5h6v5"/></svg>',
   clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
-  doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M9 12h6M9 16h6"/></svg>'
+  doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M9 12h6M9 16h6"/></svg>',
+  flame: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1.2 3 5 4.6 5 9a5 5 0 0 1-10 0c0-2 .9-3.5 2-4.5 0 1.4.5 2.5 1.4 3 .6-2.2 0-4.5 1.6-7.5Z"/></svg>',
+  key: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="3.5"/><path d="M10.8 12.2 19 4M16 7l2.2 2.2M13.5 9.5l1.6 1.6"/></svg>',
+  gauge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 17a8 8 0 1 1 15 0"/><path d="M12 14l3.6-4.6"/><circle cx="12" cy="14" r="1.2"/></svg>'
 };
 
 function buildMatrix() {
@@ -749,7 +1145,7 @@ function buildMatrix() {
     { tone: 'good', icon: 'scale', h: `대장동 아파트 ${aptDiff === null ? '' : (aptDiff >= 0 ? '+' : '−') + Math.abs(aptDiff).toFixed(1) + '%'}`, d: apt ? `A2 ${eokShort(apt.price)} 대비` : '84㎡ 비교' },
     { tone: 'good', icon: 'train', h: '경기남부광역철도', d: '공청회안 반영 · 역 미정' },
     { tone: 'risk', icon: 'home', h: '연립주택', d: '매수 시 무주택 상실' },
-    { tone: 'risk', icon: 'bank', h: '기타주택 LTV 65%', d: '아파트 70% 대비 −5%p' },
+    { tone: 'risk', icon: 'bank', h: `주담대 LTV ${POLICY.ltv_general}%`, d: `생애최초 ${POLICY.ltv_first}% · 2주택 0%` },
     { tone: 'risk hi', icon: 'clock', h: `소화 ${mk.months_to_clear}개월`, d: `분당 평균 ${M.clearRatio.toFixed(1)}배` },
     { tone: 'risk', icon: 'doc', h: `전세 만기 ${M.expireCount || 12}건`, d: '2027.09~11 집중' },
     { tone: 'risk hi', icon: 'doc', h: '토지거래허가', d: '별표 지번 확인 필요' }
@@ -895,6 +1291,36 @@ function bind() {
     state.expanded = !state.expanded;
     renderTable();
   });
+
+  // 대출 시뮬레이터
+  document.getElementById('sim-price').addEventListener('input', e => {
+    sim.price = Number(e.target.value);
+    updateSim(false);
+    if (simRaf) cancelAnimationFrame(simRaf);
+    simRaf = requestAnimationFrame(() => { simRaf = 0; redrawSimCharts(); });
+  });
+  document.getElementById('sim-presets').addEventListener('click', e => {
+    const b = e.target.closest('button[data-price]');
+    if (!b) return;
+    sim.price = Number(b.dataset.price);
+    updateSim(true);
+  });
+  document.getElementById('sim-borrower').addEventListener('click', e => {
+    const b = e.target.closest('button[data-b]');
+    if (!b) return;
+    sim.borrower = b.dataset.b;
+    updateSim(true);
+  });
+  document.getElementById('sim-appraisal').addEventListener('click', () => {
+    sim.appraisal = !sim.appraisal;
+    updateSim(true);
+  });
+  document.getElementById('sim-rates').addEventListener('click', e => {
+    const b = e.target.closest('button[data-rate]');
+    if (!b) return;
+    sim.rate = Number(b.dataset.rate);
+    updateSim(true);
+  });
 }
 
 /* ---------------- boot ---------------- */
@@ -908,13 +1334,17 @@ async function boot() {
       '<div class="tile" style="border-color:rgba(251,113,133,.4);color:#fda4af">data.json 을 불러오지 못했습니다. 로컬에서 열었다면 간단한 서버로 열어 주세요.</div>');
     return;
   }
+  POLICY = Object.assign({}, POLICY_BASE, DATA.policy || {});
+  RATES = Object.assign({}, RATES_BASE, DATA.rates || {});
   derive();
   renderMeta();
   kpiHTML();
+  buildPolicy();
   buildMatrix();
   buildSpec();
   renderTable();
   bind();
+  initSim();
 
   if (window.Chart) {
     chartDefaults();
@@ -924,6 +1354,7 @@ async function boot() {
     buildPeers();
     buildClear();
     buildFloor();
+    redrawSimCharts();
     // 가로 오버플로 방지: 차트 재계산
     window.addEventListener('resize', () => {
       Object.values(charts).forEach(c => c && c.resize());
