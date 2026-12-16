@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>데스크톱 캡처</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #07090c; overflow: hidden; }
+  iframe { display: block; width: 1400px; height: 4400px; border: 0; }
+</style>
+</head>
+<body>
+<iframe id="f" src="/dev-tools/pangyo-skview-terrace/?cb=s1" scrolling="no"></iframe>
+<script>
+  function apply() {
+    var v = parseInt((location.hash || '#0').slice(1), 10) || 0;
+    document.getElementById('f').style.marginTop = (-v) + 'px';
+  }
+  addEventListener('hashchange', apply);
+  apply();
+</script>
+</body>
+</html>
