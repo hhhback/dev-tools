@@ -345,7 +345,7 @@ function buildSales() {
     data: [{ x: decYear(latest.date), y: latest.price, meta: latest }],
     pointRadius: 5.5, pointHoverRadius: 7, pointStyle: 'circle',
     backgroundColor: C.em, borderColor: '#ffffff', borderWidth: 2,
-    markerText: [`최근 ${eokShort(latest.price)}`], markerColor: C.em, markerDy: 12, markerDx: -26
+    markerText: [`최근 ${eokShort(latest.price)}`], markerColor: C.em, markerDy: 12, markerDx: -36
   });
   if (peak.date !== latest.date) datasets.push({
     type: 'scatter', label: `최고 ${eokShort(peak.price)}`,
