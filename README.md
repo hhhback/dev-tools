@@ -12,6 +12,7 @@
 | **`hwp-document-tools`** | HWP 블록 문서 텍스트 매핑 및 구조 검사 유틸리티 | Java |
 | **`interactive-math-labs`** | 중학교 2학년 수학 7개 단원 인터랙티브 시각화 학습 도구 | HTML5 Canvas, JS |
 | **`mini-web-tools`** | 다목적 계산기 및 난수 기반 이름 추첨기 웹 도구 | Vanilla JavaScript |
+| **`pangyo-skview-terrace`** | 판교SK뷰테라스(대장동 590) 실거래가 추이·매물 대시보드, data.json 갱신형 | HTML, Chart.js |
 | **`startup-grant-monitor`** | 정부 창업 지원사업 공고 품질 검사 및 조건 대조 모니터링 | Python |
 | **`wangganam`** | 운동 기록 및 대화형 메모리 관리 프로토타입 소스 | Python |
 
