@@ -5,7 +5,7 @@
 <title>390px 모바일 검증</title>
 <style>
   html, body { margin: 0; background: #05070a; color: #9aa8b8; font: 12px/1.4 monospace; }
-  #dbg { padding: 6px 8px; }
+  #dbg { padding: 6px 8px; white-space: pre-wrap; }
   iframe { width: 390px; height: 945px; border: 0; display: block; background: #07090c; }
 </style>
 </head>
@@ -14,18 +14,21 @@
 <iframe id="fr" src="./index.html"></iframe>
 <script>
   const fr = document.getElementById('fr');
+  function measure() {
+    const d = fr.contentDocument;
+    const sw = d.documentElement.scrollWidth, cw = d.documentElement.clientWidth;
+    const over = [...d.querySelectorAll('body *')]
+      .filter(el => el.getBoundingClientRect().right > cw + 1)
+      .filter(el => !el.closest('.table-scroll'))
+      .map(el => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : '') + ' r=' + Math.round(el.getBoundingClientRect().right));
+    document.getElementById('dbg').textContent =
+      `clientWidth ${cw} · scrollWidth ${sw} · overflow ${sw - cw}px` + (over.length ? ' | ' + over.slice(0, 8).join(' , ') : ' | none');
+  }
   fr.addEventListener('load', () => {
     setTimeout(() => {
-      try {
-        const d = fr.contentDocument, w = fr.contentWindow;
-        const sw = d.documentElement.scrollWidth, cw = d.documentElement.clientWidth;
-        const over = [...d.querySelectorAll('body *')]
-          .filter(el => el.getBoundingClientRect().right > cw + 1)
-          .map(el => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : '') + ' r=' + Math.round(el.getBoundingClientRect().right));
-        document.getElementById('dbg').textContent =
-          `clientWidth ${cw} · scrollWidth ${sw} · overflow ${sw - cw}px` + (over.length ? ' | ' + over.slice(0, 6).join(' , ') : ' | none');
-      } catch (e) { document.getElementById('dbg').textContent = 'ERR ' + e.message; }
-    }, 1200);
+      try { fr.style.height = (fr.contentDocument.documentElement.scrollHeight + 2) + 'px'; } catch (e) {}
+      setTimeout(() => { try { measure(); } catch (e) { document.getElementById('dbg').textContent = 'ERR ' + e.message; } }, 400);
+    }, 900);
   });
 </script>
 </body>
