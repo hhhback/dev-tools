@@ -340,10 +340,13 @@ h1 {
 
 /* ---------- matrix ---------- */
 .matrix {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 8px;
 }
+.mrow { display: grid; gap: 8px; }
+.mrow.m3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mrow.m5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .check {
   display: flex;
   align-items: center;
@@ -476,6 +479,7 @@ footer #foot-notes div { margin: 2px 0; }
   .c4, .c5 { grid-column: span 6; }
   .c7, .c8 { grid-column: span 12; }
   .matrix { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mrow.m3, .mrow.m5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .c4#spec-tile { grid-column: span 12; }
   .c4#spec-tile .spec-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
@@ -500,6 +504,7 @@ footer #foot-notes div { margin: 2px 0; }
   .h150 { height: 140px; }
   .h72 { height: 66px; }
   .matrix { grid-template-columns: 1fr; gap: 7px; }
+  .mrow.m3, .mrow.m5 { grid-template-columns: 1fr; }
   .c4#spec-tile .spec-grid { grid-template-columns: 1fr 1fr; }
   #deal-table { min-width: 580px; }
   table { font-size: 12px; }
