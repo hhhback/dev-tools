@@ -211,10 +211,11 @@ function derive() {
     return { floor: f, n: rows.length, max: rows.length ? Math.max(...rows.map(r => r.price)) : null, med: median(rows.map(r => r.price)) };
   });
 
-  // 분기별 매매·전세 중위
+  // 분기별 매매·전세 중위 (전세는 전체 이력, 갱신 제외)
+  const jAll84 = DATA.rents.filter(r => r.area === 84 && r.kind === '전세' && !r.renewed);
   const sQ = {}, jQ = {};
   s84.forEach(s => (sQ[qKey(s.date)] = sQ[qKey(s.date)] || []).push(s.price));
-  j84.forEach(r => (jQ[qKey(r.date)] = jQ[qKey(r.date)] || []).push(r.deposit));
+  jAll84.forEach(r => (jQ[qKey(r.date)] = jQ[qKey(r.date)] || []).push(r.deposit));
   const quarters = Array.from(new Set([...Object.keys(sQ), ...Object.keys(jQ)])).sort();
 
   const expireMatch = /(\d+)건/.exec(mk.leases_expiring_peak || '');
@@ -698,9 +699,9 @@ function buildFloor() {
       scales: {
         x: { grid: { display: false }, border: { display: false }, ticks: { color: C.ink2, font: { size: 10 } } },
         y: {
-          min: Math.floor((Math.min(...rows.map(f => f.med)) - 6000) / 5000) * 5000,
+          min: 0, max: Math.ceil((Math.max(...rows.map(f => f.max)) + 10000) / 10000) * 10000,
           grid: { color: C.grid, drawTicks: false }, border: { display: false },
-          ticks: { color: C.ink3, font: { size: 9 }, padding: 3, maxTicksLimit: 4, callback: v => (v / 10000).toFixed(1) + '억' }
+          ticks: { color: C.ink3, font: { size: 9 }, padding: 3, maxTicksLimit: 4, callback: v => (v / 10000).toFixed(0) + '억' }
         }
       }
     }
@@ -783,7 +784,7 @@ function renderTable() {
   let htmlHead = '';
 
   if (state.tab === 'sale') {
-    htmlHead = `<tr><th>계약일</th><th class="num">전용</th><th class="num">층</th><th class="num">거래가</th><th class="num">평당</th><th>구분</th></tr>`;
+    htmlHead = `<tr><th>계약일</th><th class="num">전용</th><th class="num">층</th><th class="num">거래가</th><th class="num">평당</th><th>1년 범위</th><th>구분</th></tr>`;
     rows = M.sales.filter(keep).slice().sort((a, b) => b.date.localeCompare(a.date));
     body.innerHTML = visible(rows).map(r => `
       <tr>
@@ -792,10 +793,13 @@ function renderTable() {
         <td class="num">${r.floor}</td>
         <td class="num"><b>${eok(r.price)}</b></td>
         <td class="num">${perPyeong(r.price, r.m2).toLocaleString()}만</td>
+        <td>${rangeCell(r.price, M.lo.price, M.hi.price)}</td>
         <td><span class="tag">${r.type === '직거래' ? '직거래' : '중개'}</span></td>
       </tr>`).join('');
   } else {
-    htmlHead = `<tr><th>계약일</th><th class="num">전용</th><th class="num">층</th><th>유형</th><th class="num">보증금</th><th class="num">월세</th></tr>`;
+    const jl = Math.min(...M.j84.map(r => r.deposit), 80000);
+    const jh = Math.max(...M.j84.map(r => r.deposit), 90000);
+    htmlHead = `<tr><th>계약일</th><th class="num">전용</th><th class="num">층</th><th>유형</th><th class="num">보증금</th><th>1년 전세 범위</th><th class="num">월세</th></tr>`;
     rows = DATA.rents.filter(keep).slice().sort((a, b) => b.date.localeCompare(a.date));
     body.innerHTML = visible(rows).map(r => `
       <tr>
@@ -804,6 +808,7 @@ function renderTable() {
         <td class="num">${r.floor}</td>
         <td><span class="tag ${r.kind === '전세' ? 'jeonse' : 'wolse'}">${r.kind}</span>${r.renewed ? ' <span class="tag renew">갱신</span>' : ''}</td>
         <td class="num"><b>${eok(r.deposit)}</b></td>
+        <td>${r.kind === '전세' ? rangeCell(r.deposit, jl, jh) : ''}</td>
         <td class="num">${r.monthly ? r.monthly + '만' : '—'}</td>
       </tr>`).join('');
   }
@@ -822,6 +827,12 @@ function renderTable() {
 }
 
 function visible(rows) { return state.expanded ? rows : rows.slice(0, PAGE); }
+
+function rangeCell(v, lo, hi) {
+  if (!lo || !hi || hi <= lo) return '';
+  const p = clamp(((v - lo) / (hi - lo)) * 100, 2, 100);
+  return `<div class="cellbar"><span class="mini"><i style="width:${p}%"></i><b class="mark" style="left:${p}%"></b></span><span class="v">${eokShort(v)}</span></div>`;
+}
 
 /* ---------------- 메타 ---------------- */
 function renderMeta() {
