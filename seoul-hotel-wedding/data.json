@@ -1,8 +1,8 @@
 {
   "meta": {
     "name": "서울 호텔 웨딩 300명 비용 대시보드",
-    "updated": "2026-12-16",
-    "updated_label": "2026-12-16",
+    "updated": "2026-12-17",
+    "updated_label": "2026-12-17",
     "basis": "한국소비자원 참가격 「중요정보 공개(예식장)」 업체 공개 최저가 · VAT 포함",
     "guests_basis": 300,
     "unit": "만원",
@@ -18,7 +18,9 @@
       "대관료·장식비는 공개된 최저 조합을 썼습니다. 페어몬트 대관료(935만~1,540만)·롯데호텔 월드 장식비(440만~990만)처럼 범위가 있는 항목은 하한으로 계산했습니다.",
       "음주류는 업체가 1인 단가를 공개한 경우 그 단가를, 공개하지 않은 경우 1인 1만 2,000원을 적용했습니다. 업장별 실제 청구는 병 단위·메뉴에 따라 달라집니다.",
       "예식 시기·요일·홀·메뉴·계약 시점에 따라 금액이 달라지므로, 최종 금액은 홀 투어와 서면 견적으로 확인해야 합니다.",
-      "웨딩홀 사진은 호텔별 대표 예식 홀(300명 수용 홀)의 공식 사진으로, 실제 예식 당일 장식·연출과 다를 수 있습니다."
+      "웨딩홀 사진은 호텔별 대표 예식 홀(300명 수용 홀)의 공식 사진으로, 실제 예식 당일 장식·연출과 다를 수 있습니다.",
+      "더 링크 서울(2026-12-17 추가)은 대관료에 사회자·기본 장식·음주류가 포함된 구조라 장식비와 음주류 별도 단가가 0입니다. 5개 홀(링크·베일리·플라자·가든·화이트)의 공개 가격이 모두 같고, 본식 좌석은 220석이라 300명 이상은 층별 연회장에서 식사하는 분리예식입니다.",
+      "웨스틴 서울 파르나스(2026-12-17 추가)는 옛 인터컨티넨탈 서울 코엑스 자리에 2025년 9월 재개장한 호텔로, 삼성동의 그랜드 인터컨티넨탈 서울 파르나스와 다른 건물입니다. 하모니볼룸 최대 수용·플라워 구성은 업체 공개 자료에 없어 홈페이지와 업계 투어 자료로 보완했습니다."
     ],
     "photos_updated": "2026-12-17",
     "photo_note": "웨딩홀 사진은 각 호텔 공식 웨딩 페이지·공식 이미지에서 내려받아 리포(images/)에 보관한 것입니다. 실제 예식 당일 장식·연출과 다를 수 있으며, 사진 저작권은 각 호텔에 있습니다. 네이버 지도 링크는 네이버 검색에서 확인한 장소 ID(map.naver.com/p/entry/place/…)입니다."
@@ -63,6 +65,10 @@
       "label": "전체"
     },
     {
+      "id": "fav",
+      "label": "⭐ 관심 후보"
+    },
+    {
       "id": "gangnam",
       "label": "강남·서초·송파"
     },
@@ -73,6 +79,10 @@
     {
       "id": "east",
       "label": "광진"
+    },
+    {
+      "id": "west",
+      "label": "구로·신도림"
     },
     {
       "id": "under50",
@@ -120,6 +130,46 @@
       "image": "images/riverside.jpg",
       "imageSource": "https://www.riversidehotel.co.kr/pages/wed2.php",
       "naverMapUrl": "https://map.naver.com/p/entry/place/13325006"
+    },
+    {
+      "id": "thelink",
+      "name": "더 링크 서울, 트리뷰트 포트폴리오 호텔",
+      "short": "더 링크 서울",
+      "district": "구로구",
+      "region": "west",
+      "grade": 4,
+      "hall": "링크홀",
+      "fav": true,
+      "food": [
+        9.6,
+        11
+      ],
+      "food_disclosed": "9.6",
+      "guarantee_min": 250,
+      "capacity_max": 500,
+      "venue": [
+        1400,
+        1850
+      ],
+      "decor": [
+        0,
+        0
+      ],
+      "total300": 4280,
+      "drink": {
+        "per_person": 0,
+        "included": true
+      },
+      "tags": [
+        "4성",
+        "음주류·장식 대관 포함",
+        "본식 220석"
+      ],
+      "notes": "5개 홀(링크·베일리·플라자·가든·화이트) 공개 가격 동일. 성수기 보증 300명·식대 11만·대관 1,850만(사회자·장식 포함), 비수기 250명·식대 9.6만·대관 1,400만. 본식 좌석 220석이라 300명 이상은 층별 연회장에서 식사.",
+      "source": "https://wedfairday.com/wedding-hall/hall/38368/",
+      "image": "images/thelink.jpg",
+      "imageSource": "https://www.thelinkseoul.com/bbs/page.php?hid=m02_02",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/1070501110"
     },
     {
       "id": "glad",
@@ -235,6 +285,7 @@
     },
     {
       "id": "lotteworld",
+      "fav": true,
       "name": "롯데호텔 월드",
       "short": "롯데호텔 월드",
       "district": "송파구",
@@ -385,6 +436,7 @@
     },
     {
       "id": "imperial",
+      "fav": true,
       "name": "그랜드 머큐어 임피리얼 팰리스",
       "short": "임피리얼 팰리스",
       "district": "강남구",
@@ -459,6 +511,7 @@
     },
     {
       "id": "jw",
+      "fav": true,
       "name": "JW 메리어트 호텔 서울",
       "short": "JW 메리어트",
       "district": "서초구",
@@ -496,6 +549,7 @@
     },
     {
       "id": "grandlotte",
+      "fav": true,
       "name": "더그랜드롯데 서울",
       "short": "더그랜드롯데",
       "district": "중구",
@@ -534,6 +588,7 @@
     },
     {
       "id": "westin",
+      "fav": true,
       "name": "웨스틴 조선 서울",
       "short": "웨스틴 조선",
       "district": "중구",
@@ -569,6 +624,45 @@
       "image": "images/westin.jpg",
       "imageSource": "https://www.marriott.com/ko/hotels/selwi-the-westin-josun-seoul/photos/",
       "naverMapUrl": "https://map.naver.com/p/entry/place/11583198"
+    },
+    {
+      "id": "westinparnas",
+      "name": "웨스틴 서울 파르나스",
+      "short": "웨스틴 파르나스",
+      "district": "강남구",
+      "region": "gangnam",
+      "grade": 5,
+      "hall": "하모니볼룸",
+      "fav": true,
+      "food": [
+        18.5,
+        25
+      ],
+      "food_disclosed": "18.5",
+      "guarantee_min": 250,
+      "capacity_max": 480,
+      "venue": [
+        440,
+        440
+      ],
+      "decor": [
+        2750,
+        2750
+      ],
+      "total300": 8740,
+      "drink": {
+        "per_person": 9000
+      },
+      "tags": [
+        "5성",
+        "보증 250명",
+        "상담·시식비 별도"
+      ],
+      "notes": "옛 인터컨티넨탈 서울 코엑스 자리에 2025년 9월 재개장. 하모니볼룸 보증 250명·최대 480명. 장식 2,750만(플라워 2,200만 + 연출 550만), 식대는 18.5만~25만.",
+      "source": "https://wedfairday.com/wedding-hall/hall/38339/",
+      "image": "images/westinparnas.jpg",
+      "imageSource": "https://www.thewestinseoulparnas.com/weddings/harmony-ballroom",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/2013560357"
     },
     {
       "id": "conrad",
@@ -686,6 +780,16 @@
       "h": "선택 시 1,100만 추가",
       "d": "파르나스 크리스탈비즈",
       "k": "am"
+    },
+    {
+      "h": "본식 좌석 220석",
+      "d": "더 링크 서울 · 300명은 연회장 분리",
+      "k": "am"
+    },
+    {
+      "h": "상담·시식비 별도",
+      "d": "웨스틴 파르나스 · 위약금은 기준 수준",
+      "k": "ro"
     }
   ]
 }
