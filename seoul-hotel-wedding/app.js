@@ -294,6 +294,22 @@ function renderSimControls() {
   hint.innerHTML = over
     ? `<b>${h.name}</b> ${h.hall} · 수용 ${h.capacity_max}명 초과 — 홀 변경이나 다른 업체가 필요합니다.`
     : `<b>${h.name}</b> ${h.hall} · ${h.district} ${h.grade}성 · 1인 식대 ${h.food[0]}만~${h.food[1]}만 · 정산 인원 <b>${billed}명</b>`;
+
+  /* 선택한 호텔 웨딩홀 사진 · 네이버 지도 */
+  const svImg = document.getElementById('sv-img');
+  if (svImg) {
+    const mapHref = h.naverMapUrl || ('https://map.naver.com/p/search/' + encodeURIComponent(h.name));
+    if (svImg.getAttribute('src') !== h.image) svImg.src = h.image;
+    svImg.alt = `${h.name} ${h.hall} 웨딩홀`;
+    document.getElementById('sv-hall').textContent = h.hall;
+    document.getElementById('sv-meta').textContent = `${h.name} · ${h.district} · ${h.grade}성`;
+    const svMap = document.getElementById('sv-map');
+    svMap.href = mapHref;
+    svMap.setAttribute('aria-label', `${h.name} 네이버 지도 열기`);
+    const svSrc = document.getElementById('sv-src');
+    if (h.imageSource) { svSrc.href = h.imageSource; svSrc.hidden = false; }
+    else { svSrc.hidden = true; }
+  }
 }
 
 function renderSimKPI() {
@@ -523,7 +539,7 @@ const COLS = [
   { key: 'venue', label: '대관+장식', sortable: true },
   { key: 'total', label: '300명 총액', sortable: true },
   { key: 'tags', label: '구간', sortable: false },
-  { key: 'map', label: '지도', sortable: false }
+  { key: 'map', label: '네이버 지도', sortable: false }
 ];
 
 function filtered() {
@@ -570,11 +586,19 @@ function renderTable() {
   tbody.innerHTML = list.map(h => {
     const t = at300(h);
     const on = h.id === S.hotel;
-    const mapUrl = 'https://map.naver.com/p/search/' + encodeURIComponent(h.name);
+    const mapUrl = h.naverMapUrl || ('https://map.naver.com/p/search/' + encodeURIComponent(h.name));
+    const imgUrl = h.image ? encodeURI(h.image) : '';
     return `<tr data-id="${h.id}" class="${on ? 'on' : ''}">
       <td>
-        <div class="hn"><span class="nm">${h.name}</span><span class="dt">${h.district}</span></div>
-        <div class="hl">${h.hall}<span class="g">${h.grade}성 · ${REGION_LABEL[h.region]}</span></div>
+        <div class="hrow">
+          <button type="button" class="hthumb" data-zoom="1" aria-label="${h.name} ${h.hall} 웨딩홀 사진 크게 보기" title="사진 크게 보기">
+            <img src="${imgUrl}" alt="${h.name} ${h.hall} 웨딩홀" loading="lazy" decoding="async" width="68" height="46">
+          </button>
+          <div class="hmain">
+            <div class="hn"><span class="nm">${h.name}</span><span class="dt">${h.district}</span></div>
+            <div class="hl">${h.hall}<span class="g">${h.grade}성 · ${REGION_LABEL[h.region]}</span></div>
+          </div>
+        </div>
       </td>
       <td>${h.food[0]}만~${h.food[1]}만</td>
       <td>${h.capacity_max && h.capacity_max !== h.guarantee_min ? `${h.guarantee_min}~${h.capacity_max}명` : `${h.guarantee_min}명`}</td>
@@ -586,7 +610,7 @@ function renderTable() {
         </div>
       </td>
       <td><div class="tg">${h.tags.map(x => `<span class="tag ${tagCls(x)}">${x}</span>`).join('')}</div></td>
-      <td><a class="mapb" href="${mapUrl}" target="_blank" rel="noopener" data-map="1">지도 ↗</a></td>
+      <td><a class="mapb" href="${mapUrl}" target="_blank" rel="noopener noreferrer" data-map="1" aria-label="${h.name} 네이버 지도 열기">네이버 지도 <span aria-hidden="true">↗</span></a></td>
     </tr>`;
   }).join('');
 
@@ -598,8 +622,9 @@ function renderTable() {
     if (e.target.closest('[data-map]')) return;
     const tr = e.target.closest('tr[data-id]');
     if (!tr) return;
-    S.hotel = tr.dataset.id;
-    updateAll();
+    const id = tr.dataset.id;
+    if (S.hotel !== id) { S.hotel = id; updateAll(); }
+    if (e.target.closest('[data-zoom]')) openPhoto(id);
   };
   thead.onclick = e => {
     const th = e.target.closest('th.sortable');
@@ -635,11 +660,40 @@ function renderFooter() {
     `<li><a href="${m.source_primary}" target="_blank" rel="noopener">${m.source_primary_label}</a></li>`,
     `<li><a href="${m.source_raw}" target="_blank" rel="noopener">${m.source_raw_label}</a></li>`,
     `<li>호텔별 상세: 각 행의 출처 링크 — ${DATA.hotels.map(h => `<a href="${h.source}" target="_blank" rel="noopener">${h.short}</a>`).join(' · ')}</li>`,
+    `<li>웨딩홀 사진 출처: ${DATA.hotels.map(h => `<a href="${h.imageSource}" target="_blank" rel="noopener">${h.short}</a>`).join(' · ')}</li>`,
     `<li>계산기: <a href="${m.source_calc}" target="_blank" rel="noopener">웨딩페어데이 결혼식 비용 계산기</a></li>`
   ].join('');
   document.getElementById('foot-notes').innerHTML =
     m.notes.map(n => `<div>· ${n}</div>`).join('') +
     `<div>· 참고: ${DATA.reference.map(r => `${r.name} ${r.hall} ${r.total300 ? won(r.total300) : r.note}`).join(' · ')}</div>`;
+}
+
+/* ---------------- 웨딩홀 사진 모달 ---------------- */
+function openPhoto(id) {
+  const h = hotelById(id);
+  if (!h) return;
+  const dlg = document.getElementById('photo-modal');
+  const img = document.getElementById('pm-img');
+  img.src = h.image ? encodeURI(h.image) : '';
+  img.alt = `${h.name} ${h.hall} 웨딩홀 사진`;
+  document.getElementById('pm-title').textContent = `${h.name} · ${h.hall}`;
+  document.getElementById('pm-meta').textContent =
+    `${h.district} · ${h.grade}성 · ${REGION_LABEL[h.region]} · 300명 기준 ${won(at300(h).total)}`;
+  document.getElementById('pm-map').href = h.naverMapUrl || ('https://map.naver.com/p/search/' + encodeURIComponent(h.name));
+  const s = document.getElementById('pm-src');
+  if (h.imageSource) { s.href = h.imageSource; s.hidden = false; } else { s.hidden = true; }
+  if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); }
+  else dlg.setAttribute('open', '');
+}
+
+function bindPhotoEvents() {
+  const btn = document.getElementById('sv-photo-btn');
+  if (btn) btn.addEventListener('click', () => openPhoto(S.hotel));
+  const dlg = document.getElementById('photo-modal');
+  if (!dlg) return;
+  const close = document.getElementById('pm-close');
+  if (close) close.addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 }
 
 /* ---------------- update ---------------- */
@@ -680,6 +734,7 @@ async function init() {
   renderFilter();
   renderCautions();
   renderFooter();
+  bindPhotoEvents();
   updateAll();
 }
 

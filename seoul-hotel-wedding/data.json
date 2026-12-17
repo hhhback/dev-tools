@@ -17,8 +17,11 @@
       "식대 '최저'는 업체가 참가격에 공개한 최저가이고, '성수기 최고'는 봄·가을 토요일 점심 기준 상단 추정치입니다. 중간값은 두 값의 산술 평균으로, 실제 견적과 다를 수 있습니다.",
       "대관료·장식비는 공개된 최저 조합을 썼습니다. 페어몬트 대관료(935만~1,540만)·롯데호텔 월드 장식비(440만~990만)처럼 범위가 있는 항목은 하한으로 계산했습니다.",
       "음주류는 업체가 1인 단가를 공개한 경우 그 단가를, 공개하지 않은 경우 1인 1만 2,000원을 적용했습니다. 업장별 실제 청구는 병 단위·메뉴에 따라 달라집니다.",
-      "예식 시기·요일·홀·메뉴·계약 시점에 따라 금액이 달라지므로, 최종 금액은 홀 투어와 서면 견적으로 확인해야 합니다."
-    ]
+      "예식 시기·요일·홀·메뉴·계약 시점에 따라 금액이 달라지므로, 최종 금액은 홀 투어와 서면 견적으로 확인해야 합니다.",
+      "웨딩홀 사진은 호텔별 대표 예식 홀(300명 수용 홀)의 공식 사진으로, 실제 예식 당일 장식·연출과 다를 수 있습니다."
+    ],
+    "photos_updated": "2026-12-17",
+    "photo_note": "웨딩홀 사진은 각 호텔 공식 웨딩 페이지·공식 이미지에서 내려받아 리포(images/)에 보관한 것입니다. 실제 예식 당일 장식·연출과 다를 수 있으며, 사진 저작권은 각 호텔에 있습니다. 네이버 지도 링크는 네이버 검색에서 확인한 장소 ID(map.naver.com/p/entry/place/…)입니다."
   },
   "sim": {
     "default_hotel": "lotteworld",
@@ -113,7 +116,10 @@
         "음주류 1.1만 별도"
       ],
       "notes": "대관료 1,300만 원에 기본 장식 포함. 노벨라홀 200~300명.",
-      "source": "https://wedfairday.com/wedding-hall/hall/38289/"
+      "source": "https://wedfairday.com/wedding-hall/hall/38289/",
+      "image": "images/riverside.jpg",
+      "imageSource": "https://www.riversidehotel.co.kr/pages/wed2.php",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/13325006"
     },
     {
       "id": "glad",
@@ -147,7 +153,10 @@
         "음료 8천~"
       ],
       "notes": "3시간 단독 예식. 대관 500만 + 장식 1,000만.",
-      "source": "https://wedfairday.com/wedding-hall/hall/38363/"
+      "source": "https://wedfairday.com/wedding-hall/hall/38363/",
+      "image": "images/glad.jpg",
+      "imageSource": "https://www.glad-hotels.com/yeouido/wedding/wedding.do",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/35877451"
     },
     {
       "id": "habio",
@@ -181,7 +190,10 @@
         "음료 1.08만·주류 1.5만"
       ],
       "notes": "대관 900만 + 장식 900만을 따로 청구. 와인·음료·주류 별도.",
-      "source": "https://wedfairday.com/wedding-hall/hall/38344/"
+      "source": "https://wedfairday.com/wedding-hall/hall/38344/",
+      "image": "images/habio.jpg",
+      "imageSource": "http://www.hotelparkhabio.co.kr/mw/mw_wedding.asp",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/348137028"
     },
     {
       "id": "novotel",
@@ -216,7 +228,10 @@
         "음료 8,800원"
       ],
       "notes": "샴페인홀 단독 사용 3시간. 대관 700만 + 장식 900만.",
-      "source": "https://wedfairday.com/wedding-hall/hall/38286/"
+      "source": "https://wedfairday.com/wedding-hall/hall/38286/",
+      "image": "images/novotel.jpg",
+      "imageSource": "https://www.ambatel.com/novotel/gangnam/kr/weddingView.do?wedding_contents_seq=19",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/11559924"
     },
     {
       "id": "lotteworld",
@@ -251,7 +266,10 @@
         "대관 0(충족 시)"
       ],
       "notes": "식비·장식비 미충족 시 대관료 발생. 장식 440만~990만 범위.",
-      "source": "https://wedfairday.com/wedding-hall/hall/38302/"
+      "source": "https://wedfairday.com/wedding-hall/hall/38302/",
+      "image": "images/lotteworld.jpg",
+      "imageSource": "https://www.lottehotel.com/world-hotel/ko/wedding-convention/hotel-wedding/overview",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/11583212"
     },
     {
       "id": "walkerhill",
@@ -285,7 +303,10 @@
         "보증 문턱 낮음(50명)"
       ],
       "notes": "아트홀 보증 50명으로 시작해 하객이 적어도 부담이 작음. 대관 300만 + 장식 880만.",
-      "source": "https://wedfairday.com/wedding-hall/hall/38736/"
+      "source": "https://wedfairday.com/wedding-hall/hall/38736/",
+      "image": "images/walkerhill.jpg",
+      "imageSource": "https://www.walkerhill.com/convention/Wedding",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/11583218"
     },
     {
       "id": "dragoncity",
@@ -319,7 +340,10 @@
         "음료 7천~"
       ],
       "notes": "한라홀 300명. 조명 연출 행잉볼 220만·라인 포함 270만 선택.",
-      "source": "https://wedfairday.com/wedding-hall/hall/38396/"
+      "source": "https://wedfairday.com/wedding-hall/hall/38396/",
+      "image": "images/dragoncity.jpg",
+      "imageSource": "https://www.seouldragoncity.com/web/kr/wedding.asp",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/1433721445"
     },
     {
       "id": "fairmont",
@@ -354,7 +378,10 @@
         "2027 식대 인상"
       ],
       "notes": "대관 935만~1,540만 변동. 2027년 식대·대관료 인상 예고.",
-      "source": "https://wedfairday.com/wedding-hall/hall/38418/"
+      "source": "https://wedfairday.com/wedding-hall/hall/38418/",
+      "image": "images/fairmont.jpg",
+      "imageSource": "https://fairmont-seoul.com/weddingsfamily/weddinggrandballroom/",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/1356389745"
     },
     {
       "id": "imperial",
@@ -388,7 +415,10 @@
         "보증 250명"
       ],
       "notes": "셀레나홀(7F) 250~320명. 대관 770만 + 장식 1,500만.",
-      "source": "https://wedfairday.com/wedding-hall/hall/38284/"
+      "source": "https://wedfairday.com/wedding-hall/hall/38284/",
+      "image": "images/imperial.jpg",
+      "imageSource": "https://www.grandmercureimperialpalace.com/meeting-events/selena-hall/",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/36170631"
     },
     {
       "id": "pullman",
@@ -422,7 +452,10 @@
         "음료 8천·맥주 1.2만"
       ],
       "notes": "폐백 대관 77만 별도. 연출 추가 110만~330만.",
-      "source": "https://wedfairday.com/wedding-hall/hall/38402/"
+      "source": "https://wedfairday.com/wedding-hall/hall/38402/",
+      "image": "images/pullman.jpg",
+      "imageSource": "https://www.ambatel.com/theambassador/seoul/kr/weddingView.do?wedding_contents_seq=88",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/1786001796"
     },
     {
       "id": "jw",
@@ -456,7 +489,10 @@
         "AV·LED 550만 별도"
       ],
       "notes": "보증 300명 미충족 시 대관료 발생. 설비운영료(AV·17m LED) 550만 필수.",
-      "source": "https://wedfairday.com/wedding-hall/hall/38283/"
+      "source": "https://wedfairday.com/wedding-hall/hall/38283/",
+      "image": "images/jw.jpg",
+      "imageSource": "https://www.marriott.com/ko/hotels/seljw-jw-marriott-hotel-seoul/weddings/",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/11583195"
     },
     {
       "id": "grandlotte",
@@ -491,7 +527,10 @@
         "음료·주류 별도"
       ],
       "notes": "구 롯데호텔 서울. 크리스탈볼룸 보증 300명. 장식 2,400만~2,500만.",
-      "source": "https://wedfairday.com/wedding-hall/hall/38378/"
+      "source": "https://wedfairday.com/wedding-hall/hall/38378/",
+      "image": "images/grandlotte.jpg",
+      "imageSource": "https://www.lottehotel.com/seoul-grand/ko/wedding-convention/hotel-wedding",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/11583194"
     },
     {
       "id": "westin",
@@ -526,7 +565,10 @@
         "무대장식 690만 별도"
       ],
       "notes": "무대장식 690만~730만, 천장연출 300만~800만 별도. 계약추진비 50만은 어떤 경우에도 환불되지 않음.",
-      "source": "https://wedfairday.com/wedding-hall/hall/38413/"
+      "source": "https://wedfairday.com/wedding-hall/hall/38413/",
+      "image": "images/westin.jpg",
+      "imageSource": "https://www.marriott.com/ko/hotels/selwi-the-westin-josun-seoul/photos/",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/11583198"
     },
     {
       "id": "conrad",
@@ -561,7 +603,10 @@
         "위약금 29일~당일 35%"
       ],
       "notes": "꽃·AV 등 필수연출 3,674만 포함. 29일 전~당일 위약금 35%로 기준(40~70%)보다 유리.",
-      "source": "https://wedfairday.com/wedding-hall/hall/38720/"
+      "source": "https://wedfairday.com/wedding-hall/hall/38720/",
+      "image": "images/conrad.jpg",
+      "imageSource": "https://www.conradseoul.co.kr/hub/ko/gather/wedding.do",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/21202909"
     },
     {
       "id": "parnas",
@@ -596,7 +641,10 @@
         "맥주 1.2만·소주 1.8만"
       ],
       "notes": "그랜드볼룸 보증 300명. 크리스탈 비즈장식 1,100만, 웨딩 연주 5중주 150만 선택.",
-      "source": "https://wedfairday.com/wedding-hall/hall/38285/"
+      "source": "https://wedfairday.com/wedding-hall/hall/38285/",
+      "image": "images/parnas.jpg",
+      "imageSource": "https://seoul.intercontinental.com/ko/wedding/wedding/grand",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/11583199"
     }
   ],
   "reference": [

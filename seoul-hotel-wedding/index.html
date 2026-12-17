@@ -7,7 +7,7 @@
 <meta name="description" content="서울 주요 호텔 15곳의 하객 300명 결혼식 비용을 식대·대관료·장식비로 나눠 비교하고, 하객 수·옵션·축의금에 따른 실부담액을 계산하는 대시보드. 한국소비자원 참가격 공개 가격 기준, 2026-12-16.">
 <meta name="theme-color" content="#07090c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307090c'/%3E%3Cpath d='M16 24s-8-4.6-8-10a4.4 4.4 0 018-2.6A4.4 4.4 0 0124 14c0 5.4-8 10-8 10z' fill='none' stroke='%2334d399' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261217d">
+<link rel="stylesheet" href="styles.css?v=20261217e">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -45,7 +45,24 @@
         <span class="badge cy" id="sim-basis">VAT 포함</span>
       </div>
 
-      <div class="sim-ctrl">
+      <div class="sim-top">
+        <div class="sim-venue" id="sim-venue">
+          <button type="button" class="sv-photo" id="sv-photo-btn" aria-label="선택한 호텔 웨딩홀 사진 크게 보기">
+            <img id="sv-img" src="images/lotteworld.jpg" alt="롯데호텔 월드 크리스탈볼룸 웨딩홀">
+            <span class="sv-badge">웨딩홀</span>
+            <span class="sv-zoom">⤢ 크게 보기</span>
+          </button>
+          <div class="sv-info">
+            <div class="sv-hall" id="sv-hall">크리스탈볼룸</div>
+            <div class="sv-meta" id="sv-meta">롯데호텔 월드 · 송파구 · 5성</div>
+            <div class="sv-actions">
+              <a class="mapb mapb-lg" id="sv-map" href="https://map.naver.com/p/entry/place/11583212" target="_blank" rel="noopener noreferrer">네이버 지도 <span aria-hidden="true">↗</span></a>
+              <a class="sv-src" id="sv-src" href="#" target="_blank" rel="noopener noreferrer">사진 출처</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="sim-ctrl">
         <div class="sim-row">
           <div class="sim-lab">호텔</div>
           <div class="sim-body">
@@ -86,6 +103,7 @@
           <div class="sim-body">
             <div class="chips" id="sim-gift"></div>
           </div>
+        </div>
         </div>
       </div>
 
@@ -147,7 +165,7 @@
       <div class="table-scroll">
         <table id="hotel-table"><thead></thead><tbody></tbody></table>
       </div>
-      <div class="tile-foot">행의 호텔명을 누르면 시뮬레이터에 적용 · 지도는 네이버 지도 검색</div>
+      <div class="tile-foot">행의 호텔명·사진을 누르면 시뮬레이터에 적용 · 사진을 누르면 크게 보기 · 네이버 지도 버튼은 확인된 장소로 이동</div>
     </article>
 
     <!-- 5. 계약 전 확인 -->
@@ -171,6 +189,19 @@
   </footer>
 </main>
 
-<script src="app.js?v=20261217d"></script>
+<dialog class="photo-modal" id="photo-modal" aria-labelledby="pm-title">
+  <button type="button" class="pm-close" id="pm-close" aria-label="사진 닫기">✕</button>
+  <div class="pm-photo"><img id="pm-img" src="" alt=""></div>
+  <div class="pm-body">
+    <div class="pm-title" id="pm-title">—</div>
+    <div class="pm-meta" id="pm-meta">—</div>
+    <div class="pm-actions">
+      <a class="mapb mapb-lg" id="pm-map" href="#" target="_blank" rel="noopener noreferrer">네이버 지도 <span aria-hidden="true">↗</span></a>
+      <a class="ghost" id="pm-src" href="#" target="_blank" rel="noopener noreferrer">사진 출처 ↗</a>
+    </div>
+  </div>
+</dialog>
+
+<script src="app.js?v=20261217e"></script>
 </body>
 </html>
