@@ -265,7 +265,7 @@ h1 {
 .dot.ro { background: var(--ro); }
 .dot.vi { background: var(--vi); }
 
-.filters { display: flex; gap: 4px; flex-shrink: 0; }
+.filters { display: flex; gap: 4px; flex-shrink: 0; flex-wrap: wrap; row-gap: 5px; }
 .filters button {
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, .03);
@@ -987,6 +987,7 @@ h1 em {
 .hn { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
 .hn .nm { font-weight: 700; color: var(--ink); font-size: 12.5px; letter-spacing: -.01em; }
 .hn .dt { font-size: 10px; color: var(--ink-3); }
+.favstar { color: #fcd34d; font-size: 11px; letter-spacing: 0; }
 .hl { font-size: 12px; color: var(--ink-2); }
 .hl .g { font-size: 10px; color: var(--ink-3); display: block; }
 .tg { display: flex; flex-wrap: wrap; gap: 3px; }

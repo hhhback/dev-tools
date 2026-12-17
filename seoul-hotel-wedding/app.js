@@ -15,7 +15,7 @@ const S = {
   dir: 1
 };
 
-const REGION_LABEL = { gangnam: '강남·서초·송파', downtown: '여의도·용산·도심', east: '광진' };
+const REGION_LABEL = { gangnam: '강남·서초·송파', downtown: '여의도·용산·도심', east: '광진', west: '구로·신도림' };
 const TIER_LABEL = { min: '공시 최저', mid: '중간', max: '성수기 최고' };
 
 /* ---------------- helpers ---------------- */
@@ -50,6 +50,15 @@ function foodUnit(h) {
 }
 function billedGuests(h) { return Math.max(S.guests, h.guarantee_min); }
 
+/* 음주류 1인 단가 — 식대에 포함된 업체는 0 */
+function drinkPerPerson(h) {
+  if (h.drink && h.drink.included) return 0;
+  return (h.drink && h.drink.per_person) || DATA.sim.drink_default_per_person;
+}
+function drinkLabelText(h) {
+  return h.drink && h.drink.included ? '식대 포함' : `1인 ${perWon(drinkPerPerson(h))}`;
+}
+
 function calc(h) {
   const billed = billedGuests(h);
   const unit = foodUnit(h);
@@ -57,7 +66,7 @@ function calc(h) {
   const venue = h.venue[0];
   const decor = h.decor[0];
   const base = food + venue + decor;
-  const drinkRate = S.opt.drink ? (h.drink.per_person || DATA.sim.drink_default_per_person) : 0;
+  const drinkRate = S.opt.drink ? drinkPerPerson(h) : 0;
   const drink = billed * drinkRate / 10000;   // 원 → 만원
   const sdm = S.opt.sdm ? DATA.sim.sdm_cost : 0;
   const staging = S.opt.staging ? DATA.sim.staging_cost : 0;
@@ -210,7 +219,8 @@ function buildSelect() {
   const groups = [
     ['gangnam', '강남·서초·송파'],
     ['downtown', '여의도·용산·도심'],
-    ['east', '광진']
+    ['east', '광진'],
+    ['west', '구로·신도림']
   ];
   sel.innerHTML = groups.map(([g, label]) => {
     const items = DATA.hotels.filter(h => h.region === g)
@@ -284,8 +294,7 @@ function renderSimControls() {
   document.getElementById('sim-guest-sub').textContent =
     S.guests < h.guarantee_min ? `보증 ${h.guarantee_min}명 적용` : `보증 ${h.guarantee_min}명 충족`;
   document.getElementById('guarantee-mark').textContent = `보증 ${h.guarantee_min}명`;
-  document.getElementById('drink-label').textContent =
-    `1인 ${perWon(h.drink.per_person || DATA.sim.drink_default_per_person)}`;
+  document.getElementById('drink-label').textContent = drinkLabelText(h);
   document.getElementById('sim-basis').textContent = `VAT 포함 · ${TIER_LABEL[S.tier]}`;
 
   const over = h.capacity_max && S.guests > h.capacity_max;
@@ -342,7 +351,7 @@ function renderSimKPI() {
 
   document.getElementById('sim-foot').textContent =
     `총액 = 1인 식대 × max(하객, 보증) + 대관료 ${h.venue[0] ? won(h.venue[0]) : '없음'} + 기본 장식 ${h.decor[0] ? won(h.decor[0]) : '없음'}`
-    + (S.opt.drink ? ` + 음주류 ${perWon(h.drink.per_person || DATA.sim.drink_default_per_person)} × ${c.billed}명` : '');
+    + (S.opt.drink ? (h.drink && h.drink.included ? ' + 음주류 식대 포함' : ` + 음주류 ${perWon(drinkPerPerson(h))} × ${c.billed}명`) : '');
 }
 
 /* ---------------- chart ② 하객 수별 ---------------- */
@@ -460,7 +469,7 @@ function renderMixChart() {
     `실부담 ${won(c.net)} · 축의금 ${c.gift > 0 ? won(c.gift) : '없음'}`;
 }
 
-/* ---------------- chart ① 15개 호텔 비교 ---------------- */
+/* ---------------- chart ① 17개 호텔 비교 ---------------- */
 function renderCompare() {
   const list = DATA.hotels.slice().sort((a, b) => at300(a).total - at300(b).total);
   const labels = list.map(h => h.short);
@@ -545,7 +554,8 @@ const COLS = [
 function filtered() {
   let list = DATA.hotels.slice();
   const f = S.filter;
-  if (f === 'gangnam' || f === 'downtown' || f === 'east') list = list.filter(h => h.region === f);
+  if (REGION_LABEL[f]) list = list.filter(h => h.region === f);
+  else if (f === 'fav') list = list.filter(h => h.fav);
   else if (f === 'under50') list = list.filter(h => at300(h).total <= 5000);
   else if (f === 'five') list = list.filter(h => h.grade === 5);
   const key = S.sort;
@@ -595,7 +605,7 @@ function renderTable() {
             <img src="${imgUrl}" alt="${h.name} ${h.hall} 웨딩홀" loading="lazy" decoding="async" width="68" height="46">
           </button>
           <div class="hmain">
-            <div class="hn"><span class="nm">${h.name}</span><span class="dt">${h.district}</span></div>
+            <div class="hn"><span class="nm">${h.fav ? '<span class="favstar" title="관심 후보">★</span> ' : ''}${h.name}</span><span class="dt">${h.district}</span></div>
             <div class="hl">${h.hall}<span class="g">${h.grade}성 · ${REGION_LABEL[h.region]}</span></div>
           </div>
         </div>
@@ -637,6 +647,7 @@ function renderTable() {
 
 function tagCls(t) {
   if (/위약|공제|환불|불가/.test(t)) return 'ro';
+  if (/포함/.test(t)) return 'em';
   if (/별도|인상|선택|0\(/.test(t)) return 'am';
   if (/가성비|단독|문턱|7천|8,800/.test(t)) return 'em';
   return 'mute';
