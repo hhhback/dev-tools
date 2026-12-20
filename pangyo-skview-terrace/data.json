@@ -5,16 +5,16 @@
     "address": "경기 성남시 분당구 판교대장로7길 37",
     "jibun": "성남시 분당구 대장동 590",
     "naver_map": "https://naver.me/F5sto6j0",
-    "updated": "2026-12-16",
-    "updated_time": "2026-12-16 20:30 KST",
+    "updated": "2026-12-21",
+    "updated_time": "2026-12-21 08:45 KST",
     "data_basis": "국토교통부 실거래가 공개시스템 신고분",
     "price_unit": "만원",
     "area_unit": "㎡",
     "verified_sources": [
-      "lineestate.co.kr/complexes/A10023042 (2026-12-16 기준)",
-      "dapt.kr 판교SKVIEWTerrace vBn0042 (2026-12-10 확인)",
-      "ilsangkit.co.kr 빌라/연립 실거래 (2026-12-16 동기화)",
-      "m.richgo.ai/realty/danji/a1GTjiP (2026-12-16 기준)"
+      "lineestate.co.kr/complexes/A10023042 (2026-12-20 기준)",
+      "dapt.kr 판교SKVIEWTerrace vBn0042 (2026-12-19 최종 확인)",
+      "ilsangkit.co.kr 빌라/연립 실거래 (2026-12-21 동기화)",
+      "m.richgo.ai/realty/danji/a1GTjiP (2026-12-21 기준)"
     ],
     "notes": [
       "매매·전월세는 계약일 기준입니다. 계약 후 30일 내 신고되므로 최근 1개월 구간은 비어 보일 수 있습니다.",
@@ -170,31 +170,34 @@
     { "date": "2026-09-04", "area": 84, "m2": 84.9906, "floor": 3, "deposit": 77000, "monthly": 0, "kind": "전세", "renewed": true },
     { "date": "2026-09-28", "area": 84, "m2": 85.0, "floor": 1, "deposit": 80000, "monthly": 0, "kind": "전세", "renewed": false },
     { "date": "2026-09-28", "area": 84, "m2": 84.9967, "floor": 1, "deposit": 80000, "monthly": 0, "kind": "전세", "renewed": false },
+    { "date": "2026-10-01", "area": 84, "m2": 84.9555, "floor": 1, "deposit": 40000, "monthly": 175, "kind": "월세", "renewed": true },
     { "date": "2026-10-09", "area": 84, "m2": 84.9906, "floor": 3, "deposit": 50000, "monthly": 140, "kind": "월세", "renewed": false },
     { "date": "2026-10-29", "area": 84, "m2": 84.9906, "floor": 4, "deposit": 85000, "monthly": 0, "kind": "전세", "renewed": false },
     { "date": "2026-11-09", "area": 84, "m2": 84.9906, "floor": 3, "deposit": 5000, "monthly": 300, "kind": "월세", "renewed": false },
     { "date": "2026-11-15", "area": 76, "m2": 76.0, "floor": 3, "deposit": 77000, "monthly": 0, "kind": "전세", "renewed": false },
     { "date": "2026-11-27", "area": 84, "m2": 84.9906, "floor": 4, "deposit": 20000, "monthly": 285, "kind": "월세", "renewed": false },
-    { "date": "2026-12-06", "area": 84, "m2": 84.9653, "floor": 2, "deposit": 73500, "monthly": 0, "kind": "전세", "renewed": true }
+    { "date": "2026-11-30", "area": 84, "m2": 84.9906, "floor": 3, "deposit": 20000, "monthly": 280, "kind": "월세", "renewed": false },
+    { "date": "2026-12-06", "area": 84, "m2": 84.9653, "floor": 2, "deposit": 73500, "monthly": 0, "kind": "전세", "renewed": true },
+    { "date": "2026-12-14", "area": 76, "m2": 76.0, "floor": 1, "deposit": 73500, "monthly": 0, "kind": "전세", "renewed": true }
   ],
 
   "market": {
-    "as_of": "2026-12-16",
+    "as_of": "2026-12-21",
     "listing_count_total": 45,
     "listing_84_count": 40,
     "listing_84_min": 135000,
     "listing_84_median": 150000,
     "listing_84_max": 182000,
-    "listing_note": "리치고 매물 집계(2026-12-16). 호가는 중개사무소 등록가로 실거래와 다를 수 있습니다.",
+    "listing_note": "리치고 매물 집계(2026-12-21). 호가는 중개사무소 등록가로 실거래와 다를 수 있습니다.",
     "months_to_clear": 30,
     "bundang_avg_months_to_clear": 11.6,
-    "richgo_market_price_84": 130517,
-    "richgo_market_price_76": 116631,
-    "richgo_jeonse_84": 77479,
-    "richgo_jeonse_76": 72612,
-    "richgo_peak": 133517,
-    "richgo_peak_month": "2026-10",
-    "richgo_3y_ago": 98047,
+    "richgo_market_price_84": 133384,
+    "richgo_market_price_76": 118191,
+    "richgo_jeonse_84": 76632,
+    "richgo_jeonse_76": 72354,
+    "richgo_peak": 134303,
+    "richgo_peak_month": "2026-11",
+    "richgo_3y_ago": 100744,
     "richgo_3y_ago_month": "2023-12",
     "jeonse_renewal_median_pct": 5.0,
     "jeonse_renewal_count": 24,
@@ -224,14 +227,14 @@
     "cost": "5조 2,750억 원",
     "bc": "1.2 (4개 시 사전타당성조사)",
     "station": "역 위치 미정. 판교대장역·운중·서판교 환승역 신설 요구 단계(성남시의회 2026-11-12 토론회)",
-    "timeline": "기본계획(역 위치 확정) 2030년 이후, 언론은 개통 2040년 전후로 봄"
+    "timeline": "예타·민자적격성 조사 ~2028 → 타당성·기본계획(역 위치 확정) ~2030 → 2035년 이후 착공·개통 전망 (경기연구원, 2026-12-17)"
   },
 
   "policy": {
     "as_of": "2026-12",
     "region": "성남시 분당구",
     "zones": ["투기과열지구", "조정대상지역"],
-    "land_permit": "2026-12-31",
+    "land_permit": "2027-06-30",
     "ltv_general": 40,
     "ltv_first": 70,
     "ltv_multi": 0,
@@ -249,7 +252,7 @@
     "acq_tax_rate": 3.3,
     "first_tax_deduction": 200,
     "first_tax_max_price": 120000,
-    "note": "2025-10-16 10·15 대책 현행 유지 · 연립 감정가 85~95% 보수 · 방공제 4,800만(미가입 시) · 취득세 3.3%(85㎡ 이하 농특세 비과세) · 생애최초 취득세 감면은 12억 이하만"
+    "note": "2026-12-18 국토부 토지거래허가구역 6개월 연장·재지정(2027-01-01~2027-06-30, 성남 분당구 포함) · 투기과열지구·조정대상지역 유지 · 2025-10-16 10·15 대책 현행 유지 · 연립 감정가 85~95% 보수 · 방공제 4,800만(미가입 시) · 취득세 3.3%(85㎡ 이하 농특세 비과세) · 생애최초 취득세 감면은 12억 이하만"
   },
 
   "rates": {
@@ -257,8 +260,8 @@
     "base_rate": 3.25,
     "cokix": 3.74,
     "avg_new": 5.12,
-    "fixed5y_range": [4.34, 6.39],
-    "variable6m_range": [4.42, 6.51],
+    "fixed5y_range": [4.23, 6.22],
+    "variable6m_range": [4.46, 6.61],
     "presets": [4.5, 5.12, 5.5, 6.0]
   },
   "jeonse": {
