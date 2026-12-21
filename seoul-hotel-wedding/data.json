@@ -1,14 +1,14 @@
 {
   "meta": {
     "name": "서울 호텔 웨딩 300명 비용 대시보드",
-    "updated": "2026-12-17",
-    "updated_label": "2026-12-17",
+    "updated": "2026-12-21",
+    "updated_label": "2026-12-21",
     "basis": "한국소비자원 참가격 「중요정보 공개(예식장)」 업체 공개 최저가 · VAT 포함",
     "guests_basis": 300,
     "unit": "만원",
     "fee_unit": "만원",
     "source_primary": "https://wedfairday.com/wedding-hall/seoul/guests-300/",
-    "source_primary_label": "웨딩페어데이 · 서울 웨딩홀 하객 300명 비용 순위 (2026-12-16)",
+    "source_primary_label": "웨딩페어데이 · 서울 웨딩홀 하객 300명 비용 순위 (2026-12-21)",
     "source_raw": "https://www.price.go.kr/tprice/portal/board/boardInfoMgr.do?boardTypeCode=0090000140",
     "source_raw_label": "한국소비자원 참가격 · 예식장 중요정보 공개",
     "source_calc": "https://wedfairday.com/wedding-cost-calculator/",
@@ -20,9 +20,13 @@
       "예식 시기·요일·홀·메뉴·계약 시점에 따라 금액이 달라지므로, 최종 금액은 홀 투어와 서면 견적으로 확인해야 합니다.",
       "웨딩홀 사진은 호텔별 대표 예식 홀(300명 수용 홀)의 공식 사진으로, 실제 예식 당일 장식·연출과 다를 수 있습니다.",
       "더 링크 서울(2026-12-17 추가)은 대관료에 사회자·기본 장식·음주류가 포함된 구조라 장식비와 음주류 별도 단가가 0입니다. 5개 홀(링크·베일리·플라자·가든·화이트)의 공개 가격이 모두 같고, 본식 좌석은 220석이라 300명 이상은 층별 연회장에서 식사하는 분리예식입니다.",
-      "웨스틴 서울 파르나스(2026-12-17 추가)는 옛 인터컨티넨탈 서울 코엑스 자리에 2025년 9월 재개장한 호텔로, 삼성동의 그랜드 인터컨티넨탈 서울 파르나스와 다른 건물입니다. 하모니볼룸 최대 수용·플라워 구성은 업체 공개 자료에 없어 홈페이지와 업계 투어 자료로 보완했습니다."
+      "웨스틴 서울 파르나스(2026-12-17 추가)는 옛 인터컨티넨탈 서울 코엑스 자리에 2025년 9월 재개장한 호텔로, 삼성동의 그랜드 인터컨티넨탈 서울 파르나스와 다른 건물입니다. 하모니볼룸 최대 수용·플라워 구성은 업체 공개 자료에 없어 홈페이지와 업계 투어 자료로 보완했습니다.",
+      "서울가든호텔(2026-12-21 추가): 마포 공덕·마포역 도보 1분. 그랜드볼룸(2층) 단독홀 보증 200명·최대 300명. 대관 580만(연출비 명목) + 장식 950만이며 주류·음료는 별도(와인 6.6만/병)입니다. 위약금률은 기준보다 낮지만 '계약금을 제외한 위약금' 문구가 있어 확인이 필요합니다.",
+      "메이필드 호텔(2026-12-21 추가): 강서 외발산동. 메이필드 볼룸(1층) 보증 250명·최대 380명. 대관 880만 + 장식 1,540만이며 무대장식(기본셋팅) 550만원이 별도로 표기돼 있어 장식비 포함 여부를 확인해야 합니다. 위약금은 소비자분쟁해결기준과 같습니다.",
+      "엘리에나 호텔(2026-12-21 추가): 강남 논현. 그랜드볼룸(5층)·임페리얼(3층) 보증 300명(최대 600석), 컨벤션(2층) 보증 200명이고 세 홀 모두 식대·대관 1,650만·장식 770만이 같습니다. 음료·주류 1인 8,800원, 웰컴드링크 132만원 별도이며 계약 15일 이후 해지 시 계약추진비 100만원을 공제합니다.",
+      "소피텔 앰배서더 서울(2026-12-21 추가): 송파 잠실. 그랜드볼룸(방돔, 4층) 보증 200명·웨딩 300석(연회 최대 320석). 대관료 0~2,000만원은 하한 0으로 계산했고, 장식 2,500만(플라워 추가는 미팅 후 확정)입니다. 계약추진비 50만원 별도·환급 제한."
     ],
-    "photos_updated": "2026-12-17",
+    "photos_updated": "2026-12-21",
     "photo_note": "웨딩홀 사진은 각 호텔 공식 웨딩 페이지·공식 이미지에서 내려받아 리포(images/)에 보관한 것입니다. 실제 예식 당일 장식·연출과 다를 수 있으며, 사진 저작권은 각 호텔에 있습니다. 네이버 지도 링크는 네이버 검색에서 확인한 장소 ID(map.naver.com/p/entry/place/…)입니다."
   },
   "sim": {
@@ -75,6 +79,14 @@
     {
       "id": "downtown",
       "label": "여의도·용산·도심"
+    },
+    {
+      "id": "mapo",
+      "label": "마포·공덕"
+    },
+    {
+      "id": "gangseo",
+      "label": "강서·마곡"
     },
     {
       "id": "east",
@@ -284,6 +296,44 @@
       "naverMapUrl": "https://map.naver.com/p/entry/place/11559924"
     },
     {
+      "id": "seoulgarden",
+      "name": "서울가든호텔",
+      "short": "서울가든",
+      "district": "마포구",
+      "region": "mapo",
+      "grade": 4,
+      "hall": "그랜드볼룸",
+      "food": [
+        11,
+        12.5
+      ],
+      "food_disclosed": "11",
+      "guarantee_min": 200,
+      "capacity_max": 300,
+      "venue": [
+        580,
+        580
+      ],
+      "decor": [
+        950,
+        950
+      ],
+      "total300": 4830,
+      "drink": {
+        "per_person": 12000
+      },
+      "tags": [
+        "4성",
+        "주류·음료 별도",
+        "계약금 공제 문구 확인"
+      ],
+      "notes": "마포 공덕·마포역 도보 1분. 그랜드볼룸(2층) 단독홀 보증 200명·최대 300명. 대관 580만(연출비 명목) + 장식 950만. 주류·음료 별도(와인 6.6만/병). 위약금률은 기준보다 낮지만 '계약금을 제외한 위약금' 문구는 확인 필요.",
+      "source": "https://wedfairday.com/wedding-hall/hall/38818/",
+      "image": "images/seoulgarden.jpg",
+      "imageSource": "https://www.seoulgarden.co.kr/view/viewLink.do?page=homepage/KOR/facilities/wedding",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/11659089"
+    },
+    {
       "id": "lotteworld",
       "fav": true,
       "name": "롯데호텔 월드",
@@ -397,6 +447,44 @@
       "naverMapUrl": "https://map.naver.com/p/entry/place/1433721445"
     },
     {
+      "id": "mayfield",
+      "name": "메이필드 호텔",
+      "short": "메이필드",
+      "district": "강서구",
+      "region": "gangseo",
+      "grade": 5,
+      "hall": "볼룸",
+      "food": [
+        12,
+        16
+      ],
+      "food_disclosed": "12",
+      "guarantee_min": 250,
+      "capacity_max": 380,
+      "venue": [
+        880,
+        880
+      ],
+      "decor": [
+        1540,
+        1540
+      ],
+      "total300": 6020,
+      "drink": {
+        "per_person": 12000
+      },
+      "tags": [
+        "5성",
+        "무대장식 550만 별도",
+        "최대 380명"
+      ],
+      "notes": "강서 외발산동. 메이필드 볼룸(1층) 보증 250명·최대 380명. 대관 880만 + 장식 1,540만, 무대장식(기본셋팅) 550만원이 별도 표기돼 있어 장식비 포함 여부를 확인해야 합니다. 맥주 병당 9,900원·음료 병당 7,700~8,800원 별도. 위약금은 소비자분쟁해결기준과 같습니다.",
+      "source": "https://wedfairday.com/wedding-hall/hall/38817/",
+      "image": "images/mayfield.jpg",
+      "imageSource": "https://www.mayfield.co.kr/wedding/grand.html",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/12219887"
+    },
+    {
       "id": "fairmont",
       "name": "페어몬트 앰배서더 서울",
       "short": "페어몬트",
@@ -508,6 +596,44 @@
       "image": "images/pullman.jpg",
       "imageSource": "https://www.ambatel.com/theambassador/seoul/kr/weddingView.do?wedding_contents_seq=88",
       "naverMapUrl": "https://map.naver.com/p/entry/place/1786001796"
+    },
+    {
+      "id": "eliena",
+      "name": "엘리에나 호텔",
+      "short": "엘리에나",
+      "district": "강남구",
+      "region": "gangnam",
+      "grade": 4,
+      "hall": "그랜드볼룸",
+      "food": [
+        15.18,
+        19.1
+      ],
+      "food_disclosed": "15.18",
+      "guarantee_min": 300,
+      "capacity_max": 600,
+      "venue": [
+        1650,
+        1650
+      ],
+      "decor": [
+        770,
+        770
+      ],
+      "total300": 6974,
+      "drink": {
+        "per_person": 8800
+      },
+      "tags": [
+        "4성",
+        "음료·주류 8,800원",
+        "계약추진비 100만 공제"
+      ],
+      "notes": "강남 논현. 그랜드볼룸(5층)·임페리얼(3층) 보증 300명(최대 600석), 컨벤션(2층) 보증 200명. 세 홀 모두 식대·대관 1,650만·장식 770만이 같습니다. 음료·주류 1인 8,800원, 웰컴드링크 132만원 별도. 계약 15일 이후 해지 시 계약추진비 100만원 공제.",
+      "source": "https://wedfairday.com/wedding-hall/hall/38803/",
+      "image": "images/eliena.jpg",
+      "imageSource": "http://www.elienahotel.com/eliena/content.php?co_id=wedding_grand_kr",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/1354448162"
     },
     {
       "id": "jw",
@@ -624,6 +750,44 @@
       "image": "images/westin.jpg",
       "imageSource": "https://www.marriott.com/ko/hotels/selwi-the-westin-josun-seoul/photos/",
       "naverMapUrl": "https://map.naver.com/p/entry/place/11583198"
+    },
+    {
+      "id": "sofitel",
+      "name": "소피텔 앰배서더 서울",
+      "short": "소피텔",
+      "district": "송파구",
+      "region": "gangnam",
+      "grade": 5,
+      "hall": "그랜드볼룸",
+      "food": [
+        17.5,
+        22
+      ],
+      "food_disclosed": "17.5",
+      "guarantee_min": 200,
+      "capacity_max": 300,
+      "venue": [
+        0,
+        2000
+      ],
+      "decor": [
+        2500,
+        2500
+      ],
+      "total300": 7750,
+      "drink": {
+        "per_person": 12000
+      },
+      "tags": [
+        "5성",
+        "계약추진비 50만 환급 제한",
+        "대관 0~2,000만"
+      ],
+      "notes": "송파 잠실. 그랜드볼룸(방돔, 4층) 보증 200명·웨딩 300석(연회 최대 320석). 대관료 0~2,000만원으로 하한 0을 적용했고, 장식 2,500만(플라워 추가는 미팅 후 확정). 계약추진비 50만원 별도·환급 제한, 샴페인 17만원 등 선택품목 별도.",
+      "source": "https://wedfairday.com/wedding-hall/hall/38808/",
+      "image": "images/sofitel.jpg",
+      "imageSource": "https://www.sofitel-seoul.com/events/weddings/",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/1374313303"
     },
     {
       "id": "westinparnas",
@@ -774,6 +938,11 @@
     {
       "h": "총액에 빠진 필수 비용",
       "d": "JW AV·LED 550만",
+      "k": "am"
+    },
+    {
+      "h": "무대장식 550만 별도 표기",
+      "d": "메이필드 볼룸 · 장식비 포함 여부 확인",
       "k": "am"
     },
     {

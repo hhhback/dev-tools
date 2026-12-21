@@ -15,7 +15,7 @@ const S = {
   dir: 1
 };
 
-const REGION_LABEL = { gangnam: '강남·서초·송파', downtown: '여의도·용산·도심', east: '광진', west: '구로·신도림' };
+const REGION_LABEL = { gangnam: '강남·서초·송파', downtown: '여의도·용산·도심', mapo: '마포·공덕', gangseo: '강서·마곡', east: '광진', west: '구로·신도림' };
 const TIER_LABEL = { min: '공시 최저', mid: '중간', max: '성수기 최고' };
 
 /* ---------------- helpers ---------------- */
@@ -219,6 +219,8 @@ function buildSelect() {
   const groups = [
     ['gangnam', '강남·서초·송파'],
     ['downtown', '여의도·용산·도심'],
+    ['mapo', '마포·공덕'],
+    ['gangseo', '강서·마곡'],
     ['east', '광진'],
     ['west', '구로·신도림']
   ];
@@ -469,7 +471,7 @@ function renderMixChart() {
     `실부담 ${won(c.net)} · 축의금 ${c.gift > 0 ? won(c.gift) : '없음'}`;
 }
 
-/* ---------------- chart ① 17개 호텔 비교 ---------------- */
+/* ---------------- chart ① 21개 호텔 비교 ---------------- */
 function renderCompare() {
   const list = DATA.hotels.slice().sort((a, b) => at300(a).total - at300(b).total);
   const labels = list.map(h => h.short);
