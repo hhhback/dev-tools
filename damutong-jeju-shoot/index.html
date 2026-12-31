@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>다무통 제주 촬영 콘티 · 29컷</title>
-<meta name="description" content="다무통 텐헤드 마사지기 제주 촬영 29컷 스토리보드 대시보드 — 스탠포드 호텔 애월 5컷 + 클럽이에스 30평 24컷. 컷별 대사·행동·의상·소품·구도, 9:16 레퍼런스, 공통 세팅, 소품 체크리스트, 촬영 완료 체크.">
+<meta name="description" content="다무통 텐헤드 마사지기 제주 촬영 29컷 스토리보드 — 스탠포드 호텔 애월 5컷 + 클럽이에스 30평 24컷. 촬영 모드(대사·행동·구도·완료 체크), 현황(진행률·분해 차트), 준비(9:16 레퍼런스 영상·공통 세팅·소품 체크리스트).">
 <meta name="theme-color" content="#07090c">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307090c'/%3E%3Crect x='7' y='11' width='18' height='10' rx='4' fill='none' stroke='%2334d399' stroke-width='2.2'/%3E%3Ccircle cx='11.5' cy='22' r='1.6' fill='%2334d399'/%3E%3Ccircle cx='16' cy='22' r='1.6' fill='%2334d399'/%3E%3Ccircle cx='20.5' cy='22' r='1.6' fill='%2334d399'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20270101a">
+<link rel="stylesheet" href="styles.css?v=20270101b">
 </head>
 <body>
 
@@ -18,7 +18,7 @@
       <div class="eyebrow">제주 촬영 콘티 · 29컷</div>
       <h1>다무통 제주 촬영 <em>콘티</em></h1>
       <div class="head-sub">
-        <span>스탠포드 호텔 애월 <b>5컷</b></span><span class="sep">·</span><span>클럽이에스 30평 <b>24컷</b></span>
+        <span>스탠포드 <b>5컷</b></span><span class="sep">·</span><span>클럽이에스 <b>24컷</b></span>
       </div>
     </div>
     <div class="head-side">
@@ -29,74 +29,121 @@
 
 <main class="wrap">
 
-  <!-- 일정 + 누락 안내 -->
-  <section class="sched" id="sched" aria-label="촬영 일정"></section>
+  <div class="notice" id="notice" role="note"></div>
 
-  <!-- HERO: 진행률·분해 차트 + 9:16 레퍼런스 영상 -->
-  <section class="hero" aria-label="진행 현황과 레퍼런스 영상">
+  <!-- ─────────── 촬영 모드 ─────────── -->
+  <section class="view" id="view-shoot" aria-label="촬영 모드">
+
+    <div class="shoot-top" id="shoot-top">
+      <div class="mini-prog">
+        <div class="mp-num"><b id="mini-done">0</b><span>/ 29컷</span></div>
+        <div class="mp-mid">
+          <div class="mp-bar" id="mini-bar" role="progressbar" aria-label="전체 촬영 진행률" aria-valuemin="0" aria-valuemax="29" aria-valuenow="0">
+            <i id="mini-fill"></i>
+          </div>
+          <div class="mp-sub"><span id="mini-left">남은 29컷</span><span id="mini-pct">0%</span></div>
+        </div>
+      </div>
+      <div class="f-row f-place" id="f-place" role="group" aria-label="장소 필터"></div>
+    </div>
+
+    <div class="filters">
+      <div class="f-row" id="f-outfit" role="group" aria-label="의상 필터"></div>
+      <div class="f-row f-last">
+        <div class="f-status" id="f-status" role="group" aria-label="상태 필터"></div>
+        <button class="btn-copy js-copy" type="button" title="완료 체크까지 반영한 전체 29컷 체크리스트를 복사">
+          <span aria-hidden="true">📋</span> 체크리스트 복사
+        </button>
+      </div>
+    </div>
+
+    <section id="cuts" aria-label="29컷 스토리보드"></section>
+  </section>
+
+  <!-- ─────────── 현황 ─────────── -->
+  <section class="view" id="view-status" aria-label="현황" hidden>
+    <section class="sched" id="sched" aria-label="촬영 일정"></section>
     <article class="tile prog" id="prog-tile" aria-label="촬영 진행률"></article>
+    <div class="status-actions">
+      <button class="btn-copy js-copy" type="button">
+        <span aria-hidden="true">📋</span> 전체 체크리스트 복사
+      </button>
+      <button class="ghost-btn lg" id="reset-done" type="button">완료 체크 초기화</button>
+    </div>
+  </section>
+
+  <!-- ─────────── 준비 ─────────── -->
+  <section class="view" id="view-prep" aria-label="준비" hidden>
     <article class="tile video-tile">
       <div class="tile-head">
         <div class="t-title">9:16 레퍼런스 샘플</div>
         <span class="badge">10초 · 3컷</span>
       </div>
       <div class="video-frame">
-        <video id="ref-video" src="assets/stanford_sample_ref.mp4" poster="assets/stanford_sample_poster.jpg"
-               controls muted loop playsinline preload="metadata"
+        <video id="ref-video" poster="assets/stanford_sample_poster.jpg"
+               controls muted loop playsinline preload="none"
+               data-src="assets/stanford_sample_ref.mp4"
                aria-label="스탠포드 호텔 9:16 촬영 레퍼런스 샘플 영상 10초"></video>
+        <button class="video-play" id="video-play" type="button" aria-label="레퍼런스 샘플 영상 재생">
+          <span class="vp-ico" aria-hidden="true">▶</span>
+          <span class="vp-txt">10초 샘플 재생</span>
+        </button>
       </div>
       <div class="video-cap">스탠포드 호텔 · <b>1컷</b> 3-11② · <b>2컷</b> 10-11 · <b>3컷</b> 3-14 후반</div>
     </article>
-  </section>
 
-  <!-- 공통 세팅 + 소품 체크리스트 -->
-  <section class="setup" aria-label="공통 촬영 세팅과 소품">
-    <article class="tile" id="settings-tile"></article>
-    <article class="tile" id="props-tile"></article>
-  </section>
+    <article class="tile" id="settings-tile" aria-label="공통 촬영 세팅"></article>
+    <article class="tile" id="props-tile" aria-label="소품 체크리스트"></article>
 
-  <!-- 존별 레퍼런스 -->
-  <section class="tile zones-tile" aria-label="존별 레퍼런스 이미지">
-    <div class="tile-head">
-      <div class="t-title">존별 레퍼런스</div>
-      <div class="t-sub">탭하면 크게 보기</div>
-    </div>
-    <div class="zones" id="zones"></div>
+    <section class="tile zones-tile" aria-label="존별 레퍼런스 이미지">
+      <div class="tile-head">
+        <div class="t-title">존별 레퍼런스</div>
+        <div class="t-sub">탭하면 크게 보기</div>
+      </div>
+      <div class="zones" id="zones"></div>
+    </section>
   </section>
-
-  <!-- 필터 -->
-  <section class="filters" id="filters" aria-label="필터">
-    <div class="f-row" id="f-place" role="group" aria-label="장소 필터"></div>
-    <div class="f-row" id="f-outfit" role="group" aria-label="의상 필터"></div>
-    <div class="f-row f-last">
-      <div class="f-status" id="f-status" role="group" aria-label="상태 필터"></div>
-      <button class="btn-copy" id="copy-btn" type="button" title="현재 완료 체크까지 반영해 전체 29컷 체크리스트를 복사">
-        <span aria-hidden="true">📋</span> 체크리스트 복사
-      </button>
-    </div>
-  </section>
-
-  <!-- 컷 목록 -->
-  <section id="cuts" aria-label="29컷 스토리보드"></section>
 
   <footer class="foot">
     <div>다무통 텐헤드 마사지기 · 제주 촬영 콘티 29컷</div>
-    <div class="foot-sub">원문: 촬영 가이드 기획안 3 (1~14) · 기획안 10 (1~12, 9번 누락) · 완료 체크는 이 브라우저에만 저장됩니다</div>
+    <div class="foot-sub">원문: 촬영 가이드 기획안 3 (1~14) · 기획안 10 (1~12, 9번 누락) · 완료 체크·소품 체크는 이 브라우저에만 저장됩니다</div>
   </footer>
 </main>
 
-<!-- 라이트박스 -->
-<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="레퍼런스 이미지 크게 보기">
+<!-- 하단 탭 내비게이션 -->
+<nav class="tabbar" aria-label="화면 전환">
+  <div class="tabbar-inner" id="tabbar">
+    <button class="tab" type="button" data-tab="shoot" aria-pressed="true">
+      <span class="tb-ico" aria-hidden="true">🎬</span><span class="tb-label">촬영</span><span class="tb-badge" id="tb-badge">0/29</span>
+    </button>
+    <button class="tab" type="button" data-tab="status" aria-pressed="false">
+      <span class="tb-ico" aria-hidden="true">📊</span><span class="tb-label">현황</span>
+    </button>
+    <button class="tab" type="button" data-tab="prep" aria-pressed="false">
+      <span class="tb-ico" aria-hidden="true">🧳</span><span class="tb-label">준비</span>
+    </button>
+  </div>
+</nav>
+
+<!-- 레퍼런스 이미지 크게 보기 -->
+<dialog class="lightbox" id="lightbox" aria-label="레퍼런스 이미지 크게 보기">
+  <div class="lb-inner" id="lb-inner">
+    <figure>
+      <img id="lb-img" alt="">
+      <video id="lb-video" controls playsinline preload="none" muted hidden aria-label="컷 샘플 영상"></video>
+      <figcaption id="lb-cap"></figcaption>
+    </figure>
+  </div>
   <button class="lb-close" id="lb-close" type="button" aria-label="닫기">✕</button>
-  <figure>
-    <img id="lb-img" alt="">
-    <figcaption id="lb-cap"></figcaption>
-  </figure>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <span id="toast-msg"></span>
+  <button id="toast-act" type="button" hidden></button>
 </div>
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
 <script src="data.js?v=20270101a"></script>
-<script src="app.js?v=20270101a"></script>
+<script src="assets/clips/clips.js?v=20270101b"></script>
+<script src="app.js?v=20270101b"></script>
 </body>
 </html>
