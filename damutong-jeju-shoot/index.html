@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>다무통 제주 촬영 콘티 · 29컷</title>
-<meta name="description" content="다무통 텐헤드 마사지기 제주 촬영 29컷 스토리보드 — 스탠포드 호텔 애월 5컷 + 클럽이에스 30평 24컷. 촬영 모드(대사·행동·구도·완료 체크), 현황(진행률·분해 차트), 준비(9:16 레퍼런스 영상·공통 세팅·소품 체크리스트).">
+<meta name="description" content="다무통 텐헤드 마사지기 제주 촬영 29컷 스토리보드 — 스탠포드 호텔 애월 5컷 + 클럽이에스 30평 24컷. 집중 촬영 모드(대사·행동·구도·세부 테이크·완료 체크), 추천 촬영 순서, 후시녹음 대사 모드, 현황(진행률·분해 차트), 준비(9:16 레퍼런스 영상·공통 세팅·소품 체크리스트).">
 <meta name="theme-color" content="#07090c">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307090c'/%3E%3Crect x='7' y='11' width='18' height='10' rx='4' fill='none' stroke='%2334d399' stroke-width='2.2'/%3E%3Ccircle cx='11.5' cy='22' r='1.6' fill='%2334d399'/%3E%3Ccircle cx='16' cy='22' r='1.6' fill='%2334d399'/%3E%3Ccircle cx='20.5' cy='22' r='1.6' fill='%2334d399'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20270101b">
+<link rel="stylesheet" href="styles.css?v=20270101c">
 </head>
 <body>
 
@@ -32,7 +32,7 @@
   <div class="notice" id="notice" role="note"></div>
 
   <!-- ─────────── 촬영 모드 ─────────── -->
-  <section class="view" id="view-shoot" aria-label="촬영 모드">
+  <section class="view" id="view-shoot" data-mode="list" aria-label="촬영 모드">
 
     <div class="shoot-top" id="shoot-top">
       <div class="mini-prog">
@@ -47,7 +47,7 @@
       <div class="f-row f-place" id="f-place" role="group" aria-label="장소 필터"></div>
     </div>
 
-    <div class="filters">
+    <div class="filters" id="shoot-filters">
       <div class="f-row" id="f-outfit" role="group" aria-label="의상 필터"></div>
       <div class="f-row f-last">
         <div class="f-status" id="f-status" role="group" aria-label="상태 필터"></div>
@@ -55,9 +55,29 @@
           <span aria-hidden="true">📋</span> 체크리스트 복사
         </button>
       </div>
+      <div class="order-bar">
+        <div class="seg2" id="order-seg" role="group" aria-label="컷 정렬 순서">
+          <button class="seg2-btn" type="button" data-order="queue" aria-pressed="true">추천 순서</button>
+          <button class="seg2-btn" type="button" data-order="group" aria-pressed="false">원문 그룹</button>
+        </div>
+        <button class="fx-toggle" id="focus-on" type="button"><span aria-hidden="true">🎯</span> 집중 모드</button>
+      </div>
     </div>
 
     <section id="cuts" aria-label="29컷 스토리보드"></section>
+
+    <!-- 집중 모드: 한 컷씩 -->
+    <section id="focus" aria-label="집중 촬영 모드" hidden>
+      <div class="focus-bar">
+        <button class="fx-nav" id="fx-prev" type="button">◀ 이전</button>
+        <div class="fx-pos"><b id="fx-id">—</b><span id="fx-pos">— / 29</span></div>
+        <button class="fx-nav" id="fx-next" type="button">다음 ▶</button>
+      </div>
+      <div id="focus-card"></div>
+      <div class="focus-foot">
+        <button class="ghost-btn lg" id="focus-off" type="button">≡ 전체 목록으로</button>
+      </div>
+    </section>
   </section>
 
   <!-- ─────────── 현황 ─────────── -->
@@ -106,7 +126,7 @@
 
   <footer class="foot">
     <div>다무통 텐헤드 마사지기 · 제주 촬영 콘티 29컷</div>
-    <div class="foot-sub">원문: 촬영 가이드 기획안 3 (1~14) · 기획안 10 (1~12, 9번 누락) · 완료 체크·소품 체크는 이 브라우저에만 저장됩니다</div>
+    <div class="foot-sub">원문: 촬영 가이드 기획안 3 (1~14) · 기획안 10 (1~12, 9번 누락) · 완료 체크·세부 테이크·후시녹음·소품 체크는 이 브라우저에만 저장됩니다</div>
   </footer>
 </main>
 
@@ -125,8 +145,8 @@
   </div>
 </nav>
 
-<!-- 레퍼런스 이미지 크게 보기 -->
-<dialog class="lightbox" id="lightbox" aria-label="레퍼런스 이미지 크게 보기">
+<!-- 레퍼런스 이미지 / 컷 샘플 영상 크게 보기 -->
+<dialog class="lightbox" id="lightbox" aria-label="레퍼런스 크게 보기">
   <div class="lb-inner" id="lb-inner">
     <figure>
       <img id="lb-img" alt="">
@@ -134,7 +154,31 @@
       <figcaption id="lb-cap"></figcaption>
     </figure>
   </div>
-  <button class="lb-close" id="lb-close" type="button" aria-label="닫기">✕</button>
+  <button class="lb-close" id="lb-close" type="button" aria-label="닫기">닫기 ✕</button>
+</dialog>
+
+<!-- 대사 크게 · 후시녹음 모드 -->
+<dialog class="script-dlg" id="script-dialog" aria-label="대사 크게 보기 · 후시녹음 모드">
+  <div class="sd-inner">
+    <div class="sd-top">
+      <span class="sd-cut" id="sd-cut">—</span>
+      <span class="sd-meta" id="sd-meta"></span>
+      <button class="sd-close" id="sd-close" type="button" aria-label="닫기">✕</button>
+    </div>
+    <blockquote class="sd-line" id="sd-line"></blockquote>
+    <div class="sd-size" role="group" aria-label="글자 크기">
+      <button class="sd-btn" id="sd-minus" type="button" aria-label="글자 작게">A−</button>
+      <span class="sd-size-val" id="sd-size-val">28px</span>
+      <button class="sd-btn" id="sd-plus" type="button" aria-label="글자 크게">A+</button>
+    </div>
+    <div class="sd-takes" id="sd-takes"></div>
+    <label class="pitem sd-voice"><input type="checkbox" id="sd-voice"><span class="pbox" aria-hidden="true"></span><span class="ptext">후시녹음 완료</span></label>
+    <div class="sd-nav">
+      <button class="sd-btn sd-prev" id="sd-prev" type="button">◀ 이전 대사</button>
+      <span class="sd-pos" id="sd-pos">— / 29</span>
+      <button class="sd-btn sd-next" id="sd-next" type="button">다음 대사 ▶</button>
+    </div>
+  </div>
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite">
@@ -143,7 +187,8 @@
 </div>
 
 <script src="data.js?v=20270101a"></script>
+<script src="shoot-plan.js?v=20270101c"></script>
 <script src="assets/clips/clips.js?v=20270101b"></script>
-<script src="app.js?v=20270101b"></script>
+<script src="app.js?v=20270101c"></script>
 </body>
 </html>
