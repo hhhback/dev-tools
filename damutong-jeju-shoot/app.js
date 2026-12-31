@@ -1,14 +1,20 @@
-/* 다무통 제주 촬영 콘티 · 29컷 — 화면 로직 (v2: 촬영/현황/준비 탭) */
+/* 다무통 제주 촬영 콘티 · 29컷 — 화면 로직 (v3: 집중 모드 · 세부 테이크 · 추천 순서 · 대사/후시녹음) */
 (function () {
   "use strict";
 
   var D = window.SHOOT;
+  var TAKES = window.SHOOT_TAKES || {};
+  var SESSIONS = window.SHOOT_SESSIONS || [];
+  var VOICE_ORDER = window.SHOOT_VOICE_ORDER || [];
   var TOTAL = D.cuts.length;
   var VIEWS = ["shoot", "status", "prep"];
   var LS = {
     done: "damutong-jeju-shoot/v1/done",
     props: "damutong-jeju-shoot/v1/props",
-    view: "damutong-jeju-shoot/v1/view"
+    view: "damutong-jeju-shoot/v1/view",
+    session: "damutong-jeju-shoot/v2/session",
+    takes: "damutong-jeju-shoot/v2/takes",
+    voice: "damutong-jeju-shoot/v2/voice"
   };
 
   var groupByKey = {}, outfitByKey = {}, zoneByKey = {}, cutById = {};
@@ -17,22 +23,9 @@
   D.zones.forEach(function (z) { zoneByKey[z.key] = z; });
   D.cuts.forEach(function (c) { cutById[c.id] = c; });
 
-  /* 컷별 샘플 영상 매핑 (assets/clips/manifest.json 이 있으면 로드, 없으면 레퍼런스 이미지로 폴백) */
   var CLIPS = {};
 
-  var state = {
-    view: loadView(),
-    place: "all",
-    outfit: "all",
-    status: "all",
-    done: loadObj(LS.done),
-    props: loadObj(LS.props)
-  };
-
-  var cellEls = {};   // cutId -> cell button
-  var lastFocus = null;
-
-  /* ---------- storage ---------- */
+  /* ---------- storage helpers ---------- */
   function loadObj(key) {
     try {
       var v = JSON.parse(localStorage.getItem(key) || "{}");
@@ -48,6 +41,33 @@
       return VIEWS.indexOf(v) >= 0 ? v : "shoot";
     } catch (e) { return "shoot"; }
   }
+  function loadSession() {
+    var s = loadObj(LS.session);
+    return {
+      order: s.order === "group" ? "group" : "queue",
+      mode: s.mode === "focus" ? "focus" : "list",
+      activeCutId: typeof s.activeCutId === "string" ? s.activeCutId : "",
+      place: (s.place && (s.place === "all" || groupByKey[s.place])) ? s.place : "all",
+      outfit: (s.outfit && (s.outfit === "all" || outfitByKey[s.outfit])) ? s.outfit : "all",
+      status: (s.status === "todo" || s.status === "done") ? s.status : "all",
+      sdSize: (typeof s.sdSize === "number" && s.sdSize >= 24 && s.sdSize <= 44) ? s.sdSize : 28
+    };
+  }
+  function saveSession() { return saveObj(LS.session, session); }
+
+  var session = loadSession();
+  var state = {
+    view: loadView(),
+    done: loadObj(LS.done),
+    props: loadObj(LS.props),
+    takes: loadObj(LS.takes),
+    voice: loadObj(LS.voice)
+  };
+
+  var cellEls = {};
+  var lastFocus = null;
+  var lbDialog = null, sdDialog = null, sdCutId = null;
+  var scrollMemo = { shoot: 0, status: 0, prep: 0 };
 
   /* ---------- utils ---------- */
   function $(id) { return document.getElementById(id); }
@@ -76,6 +96,23 @@
   var placeCounts = countBy(D.cuts, "group");
   var outfitCounts = countBy(D.cuts, "outfit");
 
+  function getSequence() {
+    if (session.order === "queue" && SESSIONS.length) {
+      var ids = [];
+      SESSIONS.forEach(function (s) {
+        s.groups.forEach(function (g) {
+          g.ids.forEach(function (id) { if (cutById[id]) ids.push(id); });
+        });
+      });
+      if (ids.length === TOTAL) return ids;
+    }
+    return D.cuts.map(function (c) { return c.id; });
+  }
+  function getVoiceOrder() {
+    var ids = VOICE_ORDER.filter(function (id) { return !!cutById[id]; });
+    return ids.length === TOTAL ? ids : D.cuts.map(function (c) { return c.id; });
+  }
+
   /* ---------- notice ---------- */
   function renderNotice() {
     $("notice").innerHTML = '<span class="ico" aria-hidden="true">⚠️</span><span>' + esc(D.notice) + '</span>';
@@ -95,7 +132,7 @@
     }).join("");
   }
 
-  /* ---------- status view: progress tile (cell chart + outfit bars) ---------- */
+  /* ---------- status view: progress tile ---------- */
   function renderProgressShell() {
     $("prog-tile").innerHTML =
       '<div class="tile-head">' +
@@ -119,7 +156,6 @@
       '</div>' +
       '<p class="prog-note">장소 이름을 누르면 촬영 탭에서 그 구역만 보고, 칸을 누르면 그 컷으로 바로 이동해요.</p>';
 
-    // place cell chart
     $("cells-place").innerHTML = D.groups.map(function (g) {
       var list = D.cuts.filter(function (c) { return c.group === g.key; });
       var cells = list.map(function (c) {
@@ -137,7 +173,6 @@
     }).join("");
     qsa("#cells-place .cell").forEach(function (el) { cellEls[el.dataset.cid] = el; });
 
-    // outfit stacked bar
     var items = D.outfits.map(function (o) {
       return { key: o.key, label: o.label, color: o.color, count: outfitCounts[o.key] || 0 };
     });
@@ -152,7 +187,7 @@
     }).join("");
   }
 
-  /* ---------- prep view: settings / props / zones ---------- */
+  /* ---------- prep view ---------- */
   function renderSettings() {
     $("settings-tile").innerHTML =
       '<div class="tile-head"><div class="t-title">공통 촬영 세팅</div>' +
@@ -194,10 +229,7 @@
       for (var i = 0; i < items.length; i++) { if (state.props[k + ":" + i]) d++; }
       doneAll += d;
       var el = document.querySelector('[data-pcnt="' + k + '"]');
-      if (el) {
-        el.textContent = d + "/" + items.length;
-        el.classList.toggle("full", d === items.length);
-      }
+      if (el) { el.textContent = d + "/" + items.length; el.classList.toggle("full", d === items.length); }
     });
     var badge = $("props-badge");
     if (badge) {
@@ -227,15 +259,15 @@
   }
 
   function renderFilters() {
-    var placeChips = [chipHTML("place", "all", "전체", "var(--em)", true)];
+    var placeChips = [chipHTML("place", "all", "전체", "var(--em)", session.place === "all")];
     D.groups.forEach(function (g) {
-      placeChips.push(chipHTML("place", g.key, g.short, g.color, false));
+      placeChips.push(chipHTML("place", g.key, g.short, g.color, session.place === g.key));
     });
     $("f-place").innerHTML = placeChips.join("");
 
-    var outfitChips = [chipHTML("outfit", "all", "전체", "var(--em)", true)];
+    var outfitChips = [chipHTML("outfit", "all", "전체", "var(--em)", session.outfit === "all")];
     D.outfits.forEach(function (o) {
-      outfitChips.push(chipHTML("outfit", o.key, o.label, o.color, false));
+      outfitChips.push(chipHTML("outfit", o.key, o.label, o.color, session.outfit === o.key));
     });
     $("f-outfit").innerHTML = outfitChips.join("");
 
@@ -243,6 +275,49 @@
       '<button class="sbtn" type="button" data-f="status" data-val="all" aria-pressed="true">전체<span class="n" data-sc="all">' + TOTAL + '</span></button>' +
       '<button class="sbtn" type="button" data-f="status" data-val="todo" aria-pressed="false">남은 컷<span class="n" data-sc="todo">' + TOTAL + '</span></button>' +
       '<button class="sbtn" type="button" data-f="status" data-val="done" aria-pressed="false">완료<span class="n" data-sc="done">0</span></button>';
+  }
+
+  function syncOrderUI() {
+    qsa(".seg2-btn").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.dataset.order === session.order ? "true" : "false");
+    });
+  }
+
+  /* ---------- takes ---------- */
+  function takesHTML(c) {
+    var list = TAKES[c.id];
+    if (!list || !list.length) return "";
+    var rows = list.map(function (t) {
+      return '<label class="take"><input type="checkbox" data-take="' + escAttr(c.id + ":" + t.id) + '" data-take-id="' + escAttr(t.id) + '">' +
+        '<span class="pbox" aria-hidden="true"></span><span class="ttext">' + esc(t.label) + '</span>' +
+        (t.minSec ? '<span class="tsec">' + t.minSec + '초+</span>' : "") + '</label>';
+    }).join("");
+    return '<div class="takes" data-cut="' + escAttr(c.id) + '">' +
+      '<div class="takes-head"><span>세부 테이크</span><b data-tk>0/' + list.length + '</b></div>' + rows + '</div>';
+  }
+
+  function syncTakeUI(cutId) {
+    var list = TAKES[cutId];
+    if (!list) return;
+    var t = state.takes[cutId] || {};
+    var d = 0;
+    list.forEach(function (x) { if (t[x.id]) d++; });
+    qsa(".takes").forEach(function (el) {
+      if (el.dataset.cut !== cutId) return;
+      var b = el.querySelector("[data-tk]");
+      if (b) b.textContent = d + "/" + list.length;
+      qsa("input[data-take-id]", el).forEach(function (inp) {
+        inp.checked = !!t[inp.dataset.takeId];
+      });
+    });
+  }
+
+  function takeState(cutId) {
+    var list = TAKES[cutId];
+    if (!list) return null;
+    var t = state.takes[cutId] || {};
+    var d = list.filter(function (x) { return !!t[x.id]; }).length;
+    return { done: d, total: list.length };
   }
 
   /* ---------- cut cards ---------- */
@@ -255,12 +330,12 @@
     };
   }
 
-  function cardHTML(c) {
+  function cardHTML(c, big) {
     var g = groupByKey[c.group];
     var oc = outfitByKey[c.outfit];
     var media = mediaFor(c);
     var act = esc(c.act).replace(/ → /g, ' <span class="ar">→</span> ');
-    return '<article class="cut" data-id="' + escAttr(c.id) + '" data-group="' + c.group + '" data-outfit="' + c.outfit +
+    return '<article class="cut' + (big ? " big" : "") + '" data-id="' + escAttr(c.id) + '" data-group="' + c.group + '" data-outfit="' + c.outfit +
       '" style="--c:' + g.color + '">' +
       '<div class="cut-head">' +
         '<button class="cut-media" type="button" data-zone="' + c.zone + '" data-cut="' + escAttr(c.id) + '" aria-label="' + escAttr(c.id) + (media.hasClip ? " 샘플 영상 보기" : " 레퍼런스 이미지 크게 보기") + '">' +
@@ -271,6 +346,7 @@
           '<div class="cut-top">' +
             '<span class="cut-id">' + esc(c.id) + '</span>' +
             '<span class="tag outfit" style="color:' + oc.color + ';background:' + hexA(oc.color, .12) + ';border-color:' + hexA(oc.color, .38) + '">' + esc(c.costume) + '</span>' +
+            '<button class="btn-script" type="button" data-script="' + escAttr(c.id) + '" aria-label="' + escAttr(c.id) + ' 대사 크게 보기 · 후시녹음"><span aria-hidden="true">🔍</span> 대사 크게</button>' +
           '</div>' +
           '<div class="cut-loc">📍 ' + esc(c.place) + '</div>' +
           '<div class="row"><span class="tag time">⏱ ' + esc(c.time) + '</span></div>' +
@@ -279,6 +355,7 @@
       '</div>' +
       '<blockquote class="line">“' + esc(c.line) + '”</blockquote>' +
       '<p class="act">' + act + '</p>' +
+      takesHTML(c) +
       '<div class="props-line"><span class="pl-label">소품</span>' + esc(c.props) + '</div>' +
       (c.moved ? '<div class="moved-note">↺ 원래 시간대 ' + esc(c.timeRaw) + ' → ' + esc(c.time) + '로 변경</div>' : "") +
       '<button class="done-btn" type="button" aria-pressed="false" aria-label="' + escAttr(c.id) + ' 촬영 완료"><span class="done-ico" aria-hidden="true"></span><span class="done-txt">촬영 완료</span></button>' +
@@ -286,24 +363,46 @@
   }
 
   function renderCards() {
-    var groupsHTML = D.groups.map(function (g) {
-      var list = D.cuts.filter(function (c) { return c.group === g.key; });
-      return '<section class="group" data-g="' + g.key + '" style="--c:' + g.color + ';--cdim:' + hexA(g.color, .14) + '">' +
-        '<div class="group-head">' +
-          '<div class="gh-left"><span class="g-dot" aria-hidden="true"></span><div>' +
-            '<div class="g-title">' + esc(g.label) + '<span class="g-badge">' + list.length + '컷</span></div>' +
-            '<div class="g-when">' + esc(g.when) + ' · ' + esc(g.sub) + '</div>' +
+    var html = "";
+    if (session.order === "queue" && SESSIONS.length) {
+      html = SESSIONS.map(function (s) {
+        var ids = [];
+        s.groups.forEach(function (g) { g.ids.forEach(function (id) { if (cutById[id]) ids.push(id); }); });
+        var blocks = s.groups.map(function (g, gi) {
+          var cards = g.ids.map(function (id) { return cutById[id] ? cardHTML(cutById[id], false) : ""; }).join("");
+          return '<div class="qblock" data-qblock>' +
+            '<div class="qhead"><span class="qstep">' + (gi + 1) + '</span><span class="qtitle">' + esc(g.title) + '</span><span class="qcount">' + g.ids.length + '컷</span></div>' +
+            '<div class="cards">' + cards + '</div></div>';
+        }).join("");
+        return '<section class="group qsession" data-ids="' + escAttr(ids.join("|")) + '" style="--c:' + s.color + ';--cdim:' + hexA(s.color, .14) + '">' +
+          '<div class="group-head"><div class="gh-left"><span class="g-dot" aria-hidden="true"></span><div>' +
+            '<div class="g-title">' + esc(s.label) + '<span class="g-badge">' + ids.length + '컷</span></div>' +
+            '<div class="g-when">' + esc(s.sub) + '</div>' +
           '</div></div>' +
-          '<div class="g-prog"><span data-gcount>' + '0/' + list.length + '</span>' +
-            '<div class="g-bar"><i></i></div></div>' +
-        '</div>' +
-        '<div class="cards">' + list.map(cardHTML).join("") + '</div>' +
-      '</section>';
-    }).join("");
-    $("cuts").innerHTML = groupsHTML + '<div class="empty" id="empty" hidden>조건에 맞는 컷이 없어요.<br>필터를 바꿔보세요.</div>';
+          '<div class="g-prog"><span data-gcount>0/' + ids.length + '</span><div class="g-bar"><i></i></div></div></div>' +
+          blocks + '</section>';
+      }).join("");
+    } else {
+      html = D.groups.map(function (g) {
+        var list = D.cuts.filter(function (c) { return c.group === g.key; });
+        var ids = list.map(function (c) { return c.id; });
+        return '<section class="group" data-ids="' + escAttr(ids.join("|")) + '" style="--c:' + g.color + ';--cdim:' + hexA(g.color, .14) + '">' +
+          '<div class="group-head">' +
+            '<div class="gh-left"><span class="g-dot" aria-hidden="true"></span><div>' +
+              '<div class="g-title">' + esc(g.label) + '<span class="g-badge">' + list.length + '컷</span></div>' +
+              '<div class="g-when">' + esc(g.when) + ' · ' + esc(g.sub) + '</div>' +
+            '</div></div>' +
+            '<div class="g-prog"><span data-gcount>0/' + list.length + '</span><div class="g-bar"><i></i></div></div>' +
+          '</div>' +
+          '<div class="cards">' + list.map(function (c) { return cardHTML(c, false); }).join("") + '</div>' +
+        '</section>';
+      }).join("");
+    }
+    $("cuts").innerHTML = html + '<div class="empty" id="empty" hidden>조건에 맞는 컷이 없어요.<br>필터를 바꿔보세요.</div>';
 
-    qsa(".cut").forEach(function (card) {
+    qsa("#cuts .cut").forEach(function (card) {
       applyDoneCard(card, !!state.done[card.dataset.id]);
+      syncTakeUI(card.dataset.id);
     });
   }
 
@@ -318,7 +417,7 @@
     if (txt) txt.textContent = isDone ? "완료됨 · 눌러서 해제" : "촬영 완료";
   }
 
-  /* ---------- progress update ---------- */
+  /* ---------- progress ---------- */
   function updateProgress() {
     var doneCount = 0;
     D.cuts.forEach(function (c) { if (state.done[c.id]) doneCount++; });
@@ -351,13 +450,17 @@
       if (cr) cr.textContent = d;
       var crl = document.querySelector('[data-crl="' + g.key + '"]');
       if (crl) crl.textContent = d === list.length ? "완료" : "남은 " + (list.length - d);
-      var gEl = document.querySelector('.group[data-g="' + g.key + '"]');
-      if (gEl) {
-        var gc = gEl.querySelector("[data-gcount]");
-        if (gc) gc.textContent = d + "/" + list.length;
-        var bar = gEl.querySelector(".g-bar i");
-        if (bar) bar.style.width = (list.length ? d / list.length * 100 : 0) + "%";
-      }
+    });
+
+    // group / session headers (order-independent: read data-ids)
+    qsa(".group").forEach(function (gEl) {
+      var ids = (gEl.dataset.ids || "").split("|").filter(Boolean);
+      if (!ids.length) return;
+      var d = ids.filter(function (id) { return !!state.done[id]; }).length;
+      var gc = gEl.querySelector("[data-gcount]");
+      if (gc) gc.textContent = d + "/" + ids.length;
+      var bar = gEl.querySelector(".g-bar i");
+      if (bar) bar.style.width = (d / ids.length * 100) + "%";
     });
 
     D.outfits.forEach(function (o) {
@@ -372,47 +475,43 @@
     updateFacetCounts();
   }
 
-  /* ---------- faceted filter counts ---------- */
+  /* ---------- faceted counts ---------- */
   function passStatus(c, status) {
     var isDone = !!state.done[c.id];
     return status === "all" || (status === "todo" && !isDone) || (status === "done" && isDone);
   }
 
   function updateFacetCounts() {
-    // place chips: count cuts matching outfit + status (ignoring place)
     var placeAll = D.cuts.filter(function (c) {
-      return (state.outfit === "all" || c.outfit === state.outfit) && passStatus(c, state.status);
+      return (session.outfit === "all" || c.outfit === session.outfit) && passStatus(c, session.status);
     }).length;
-    setCount('place', 'all', placeAll);
+    setCount("place", "all", placeAll);
     D.groups.forEach(function (g) {
       var n = D.cuts.filter(function (c) {
-        return c.group === g.key && (state.outfit === "all" || c.outfit === state.outfit) && passStatus(c, state.status);
+        return c.group === g.key && (session.outfit === "all" || c.outfit === session.outfit) && passStatus(c, session.status);
       }).length;
-      setCount('place', g.key, n);
+      setCount("place", g.key, n);
     });
 
-    // outfit chips: count cuts matching place + status (ignoring outfit)
     var outfitAll = D.cuts.filter(function (c) {
-      return (state.place === "all" || c.group === state.place) && passStatus(c, state.status);
+      return (session.place === "all" || c.group === session.place) && passStatus(c, session.status);
     }).length;
-    setCount('outfit', 'all', outfitAll);
+    setCount("outfit", "all", outfitAll);
     D.outfits.forEach(function (o) {
       var n = D.cuts.filter(function (c) {
-        return c.outfit === o.key && (state.place === "all" || c.group === state.place) && passStatus(c, state.status);
+        return c.outfit === o.key && (session.place === "all" || c.group === session.place) && passStatus(c, session.status);
       }).length;
-      setCount('outfit', o.key, n);
+      setCount("outfit", o.key, n);
     });
 
-    // status buttons: count cuts matching place + outfit
     var base = D.cuts.filter(function (c) {
-      return (state.place === "all" || c.group === state.place) && (state.outfit === "all" || c.outfit === state.outfit);
+      return (session.place === "all" || c.group === session.place) && (session.outfit === "all" || c.outfit === session.outfit);
     });
     var doneBase = base.filter(function (c) { return !!state.done[c.id]; }).length;
     setStatusCount("all", base.length);
     setStatusCount("todo", base.length - doneBase);
     setStatusCount("done", doneBase);
   }
-
   function setCount(f, val, n) {
     var el = document.querySelector('.chip[data-f="' + f + '"][data-val="' + val + '"] .n');
     if (el) el.textContent = n;
@@ -422,18 +521,21 @@
     if (el) el.textContent = n;
   }
 
-  /* ---------- filters ---------- */
   function applyFilters() {
     var visible = 0;
-    qsa(".cut").forEach(function (card) {
+    qsa("#cuts .cut").forEach(function (card) {
       var c = cutById[card.dataset.id];
       if (!c) return;
       var isDone = !!state.done[c.id];
-      var ok = (state.place === "all" || c.group === state.place) &&
-               (state.outfit === "all" || c.outfit === state.outfit) &&
-               (state.status === "all" || (state.status === "todo" && !isDone) || (state.status === "done" && isDone));
+      var ok = (session.place === "all" || c.group === session.place) &&
+               (session.outfit === "all" || c.outfit === session.outfit) &&
+               (session.status === "all" || (session.status === "todo" && !isDone) || (session.status === "done" && isDone));
       card.hidden = !ok;
       if (ok) visible++;
+    });
+    qsa(".qblock").forEach(function (b) {
+      var n = qsa(".cut", b).filter(function (c) { return !c.hidden; }).length;
+      b.hidden = n === 0;
     });
     qsa(".group").forEach(function (g) {
       var n = qsa(".cut", g).filter(function (c) { return !c.hidden; }).length;
@@ -445,81 +547,194 @@
 
   function syncPressed() {
     qsa(".chip").forEach(function (b) {
-      b.setAttribute("aria-pressed", state[b.dataset.f] === b.dataset.val ? "true" : "false");
+      b.setAttribute("aria-pressed", session[b.dataset.f] === b.dataset.val ? "true" : "false");
     });
     qsa(".sbtn").forEach(function (b) {
-      b.setAttribute("aria-pressed", state.status === b.dataset.val ? "true" : "false");
+      b.setAttribute("aria-pressed", session.status === b.dataset.val ? "true" : "false");
     });
   }
 
   /* ---------- tabs ---------- */
   function setView(v, skipScroll) {
     if (VIEWS.indexOf(v) < 0) v = "shoot";
+    var prev = state.view;
+    if (prev && prev !== v) scrollMemo[prev] = window.scrollY || 0;
     state.view = v;
     VIEWS.forEach(function (k) { $("view-" + k).hidden = (k !== v); });
     qsa(".tab").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.tab === v ? "true" : "false"); });
     try { localStorage.setItem(LS.view, v); } catch (e) {}
-    if (!skipScroll) window.scrollTo(0, 0);
+    if (v !== "prep") {
+      var rv = $("ref-video");
+      if (rv && !rv.paused) { try { rv.pause(); } catch (e) {} }
+    }
+    if (!skipScroll) {
+      var y = (prev !== v && scrollMemo[v]) ? scrollMemo[v] : 0;
+      requestAnimationFrame(function () { window.scrollTo(0, y); });
+    }
   }
 
-  /* ---------- done toggle → next cut + undo ---------- */
+  /* ---------- focus mode ---------- */
+  function applyMode() {
+    var focus = session.mode === "focus";
+    $("view-shoot").dataset.mode = focus ? "focus" : "list";
+    $("cuts").hidden = focus;
+    $("shoot-filters").hidden = focus;
+    $("f-place").hidden = focus;
+    $("focus").hidden = !focus;
+    if (focus) renderFocus();
+    else $("focus-card").innerHTML = "";
+  }
+
+  function renderFocus() {
+    var seq = getSequence();
+    if (!session.activeCutId || seq.indexOf(session.activeCutId) < 0) {
+      var firstPending = null;
+      for (var i = 0; i < seq.length; i++) { if (!state.done[seq[i]]) { firstPending = seq[i]; break; } }
+      session.activeCutId = firstPending || seq[0];
+    }
+    var c = cutById[session.activeCutId];
+    if (!c) return;
+    $("focus-card").innerHTML = cardHTML(c, true);
+    var el = $("focus-card").querySelector(".cut");
+    applyDoneCard(el, !!state.done[c.id]);
+    syncTakeUI(c.id);
+    $("fx-id").textContent = c.id;
+    $("fx-pos").textContent = (seq.indexOf(c.id) + 1) + " / " + seq.length;
+    updateProgress();
+  }
+
+  function enterFocus() {
+    var vis = qsa("#cuts .cut").filter(function (el) { return !el.hidden; });
+    var firstPending = null, firstAny = vis.length ? vis[0].dataset.id : null;
+    for (var i = 0; i < vis.length; i++) { if (!state.done[vis[i].dataset.id]) { firstPending = vis[i].dataset.id; break; } }
+    session.mode = "focus";
+    if (firstPending || firstAny) session.activeCutId = firstPending || firstAny;
+    saveSession();
+    applyMode();
+    window.scrollTo(0, 0);
+  }
+
+  function exitFocus() {
+    session.mode = "list";
+    saveSession();
+    applyMode();
+    var el = findCutEl(session.activeCutId);
+    if (el && !el.hidden) scrollFlash(el);
+    else window.scrollTo(0, 0);
+  }
+
+  function focusStep(dir) {
+    var seq = getSequence();
+    if (!seq.length) return;
+    var idx = seq.indexOf(session.activeCutId);
+    if (idx < 0) idx = 0;
+    session.activeCutId = seq[(idx + dir + seq.length) % seq.length];
+    saveSession();
+    renderFocus();
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- next pending helpers ---------- */
+  function findPendingAfter(seqIds, currentId) {
+    var idx = seqIds.indexOf(currentId);
+    if (idx < 0) idx = -1;
+    for (var i = 1; i <= seqIds.length; i++) {
+      var id = seqIds[(idx + i + seqIds.length) % seqIds.length];
+      if (id !== currentId && !state.done[id]) return id;
+    }
+    return null;
+  }
+
+  function findNextListPendingId(currentId) {
+    if (session.status === "done") return null;
+    var all = qsa("#cuts .cut");
+    var idx = -1;
+    for (var i = 0; i < all.length; i++) if (all[i].dataset.id === currentId) idx = i;
+    var cand = [];
+    for (var j = 0; j < all.length; j++) {
+      var c = cutById[all[j].dataset.id];
+      if (!c) continue;
+      if (session.place !== "all" && c.group !== session.place) continue;
+      if (session.outfit !== "all" && c.outfit !== session.outfit) continue;
+      if (state.done[c.id]) continue;
+      cand.push(j);
+    }
+    if (!cand.length) return null;
+    for (var k = 0; k < cand.length; k++) if (cand[k] > idx) return all[cand[k]].dataset.id;
+    return all[cand[0]].dataset.id;
+  }
+
+  /* ---------- done toggle ---------- */
   function toggleDone(card) {
     var id = card.dataset.id;
     if (!cutById[id]) return;
     var now = !state.done[id];
+
+    if (now) {
+      var ts = takeState(id);
+      if (ts && ts.done < ts.total) {
+        if (!window.confirm("세부 테이크 " + (ts.total - ts.done) + "개가 아직 체크되지 않았어요.\n" + id + " 컷을 완료로 표시할까요?")) return;
+      }
+    }
+
     if (now) state.done[id] = true; else delete state.done[id];
     var saved = saveObj(LS.done, state.done);
-    applyDoneCard(card, now);
     if (now && navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
+
+    if (session.mode === "focus") {
+      if (now) {
+        var seq = getSequence();
+        var nextId = findPendingAfter(seq, id);
+        if (nextId) { session.activeCutId = nextId; saveSession(); }
+        renderFocus();
+        toast(nextId ? id + " 완료 · 다음 " + nextId : id + " 완료 · 남은 컷 없음", {
+          actionLabel: "실행 취소", onAction: function () { undoDone(id); }, duration: 5000
+        });
+      } else {
+        applyDoneCard(card, false);
+        updateProgress();
+        toast(id + " 완료 해제", { duration: 1800 });
+      }
+      if (!saved) toast("저장 실패 — 이 브라우저에 기록되지 않았어요", { duration: 3200 });
+      return;
+    }
+
+    // 목록 모드: 필터 적용 전에 다음 컷을 먼저 계산 (남은 컷 필터에서도 순서 유지)
+    var nextListId = now ? findNextListPendingId(id) : null;
+    applyDoneCard(card, now);
     updateProgress();
     applyFilters();
+    if (!saved) { toast("저장 실패 — 이 브라우저에 기록되지 않았어요", { duration: 3200 }); return; }
+    if (!now) { toast(id + " 완료 해제", { duration: 1800 }); return; }
 
-    if (!saved) {
-      toast("저장 실패 — 이 브라우저에 기록되지 않았어요", { duration: 3200 });
-      return;
-    }
-    if (!now) {
-      toast(id + " 완료 해제", { duration: 1800 });
-      return;
-    }
-
-    // 다음 미완료 컷 찾기 (현재 필터에서 보이는 카드 기준, DOM 순서)
-    var vis = qsa(".cut").filter(function (el) { return !el.hidden; });
-    var idx = vis.indexOf(card);
-    var next = null;
-    if (idx >= 0) {
-      for (var i = idx + 1; i < vis.length; i++) { if (!state.done[vis[i].dataset.id]) { next = vis[i]; break; } }
-      if (!next) for (var j = 0; j < idx; j++) { if (!state.done[vis[j].dataset.id]) { next = vis[j]; break; } }
+    if (nextListId) {
+      var el = findCutEl(nextListId);
+      if (el && !el.hidden) scrollFlash(el);
+      toast(id + " 완료 · 다음 " + nextListId, { actionLabel: "실행 취소", onAction: function () { undoDone(id); }, duration: 5000 });
     } else {
-      for (var k = 0; k < vis.length; k++) { if (!state.done[vis[k].dataset.id]) { next = vis[k]; break; } }
-    }
-    if (next) {
-      scrollFlash(next);
-      toast(id + " 완료 · 다음 " + next.dataset.id, {
-        actionLabel: "실행 취소",
-        onAction: function () { undoDone(id); },
-        duration: 5000
-      });
-    } else {
-      toast(id + " 완료 · 이 필터에 남은 컷 없음", {
-        actionLabel: "실행 취소",
-        onAction: function () { undoDone(id); },
-        duration: 5000
-      });
+      toast(id + " 완료 · 이 필터에 남은 컷 없음", { actionLabel: "실행 취소", onAction: function () { undoDone(id); }, duration: 5000 });
     }
   }
 
   function undoDone(id) {
     delete state.done[id];
-    saveObj(LS.done, state.done);
-    var el = findCutEl(id);
-    applyDoneCard(el, false);
-    updateProgress();
-    applyFilters();
-    toast(id + " 완료를 되돌렸어요");
+    var saved = saveObj(LS.done, state.done);
+    if (session.mode === "focus") {
+      session.activeCutId = id;
+      saveSession();
+      renderFocus();
+    } else {
+      var el = findCutEl(id);
+      applyDoneCard(el, false);
+      updateProgress();
+      applyFilters();
+      if (el && !el.hidden) scrollFlash(el);
+    }
+    toast(id + " 완료를 되돌렸어요" + (saved ? "" : " (저장 실패)"), { duration: 2200 });
   }
 
   function scrollFlash(el) {
+    if (!el) return;
     try { el.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { el.scrollIntoView(); }
     el.classList.remove("flash");
     void el.offsetWidth;
@@ -528,8 +743,14 @@
   }
 
   function jumpToCut(id) {
-    state.place = "all"; state.outfit = "all"; state.status = "all";
+    session.place = "all"; session.outfit = "all"; session.status = "all";
+    session.mode = "list";
+    if (!cutById[id]) return;
+    session.activeCutId = id;
+    saveSession();
     syncPressed();
+    syncOrderUI();
+    applyMode();
     applyFilters();
     setView("shoot");
     requestAnimationFrame(function () {
@@ -539,38 +760,55 @@
   }
 
   /* ---------- lightbox (dialog) ---------- */
+  var lbVideoCut = null;
+
+  function showLbVideo(z, cutId, clip) {
+    var img = $("lb-img"), vid = $("lb-video"), cap = $("lb-cap");
+    img.hidden = true; img.removeAttribute("src");
+    vid.hidden = false;
+    lbVideoCut = cutId;
+    vid.onerror = function () {
+      if (lbVideoCut === cutId) showLbImage(z, cutId, "샘플 영상 로드 실패 — 레퍼런스 이미지로 대신 표시");
+    };
+    if (vid.dataset.src !== clip.video) {
+      vid.dataset.src = clip.video;
+      vid.src = clip.video;
+      vid.setAttribute("poster", clip.poster || z.thumb || z.img || "");
+      vid.load();
+    }
+    vid.muted = true;
+    var c = cutById[cutId];
+    var sub = (c ? c.costume + " · " + c.place : "") + " · 샘플 영상 (탭해서 재생)";
+    cap.innerHTML = "<span>" + esc(cutId) + " 샘플 영상</span><small>" + esc(sub) + "</small>";
+    try {
+      var pr = vid.play();
+      if (pr && pr.catch) pr.catch(function () { /* 자동재생이 막히면 컨트롤로 재생 */ });
+    } catch (e) {}
+  }
+
+  function showLbImage(z, cutId, note) {
+    var img = $("lb-img"), vid = $("lb-video"), cap = $("lb-cap");
+    lbVideoCut = null;
+    vid.hidden = true;
+    try { vid.pause(); } catch (e) {}
+    img.hidden = false;
+    img.src = z.img;
+    img.alt = z.title + " 레퍼런스";
+    var sub2 = z.sub || "";
+    if (z.cuts) sub2 = (sub2 ? sub2 + " · " : "") + "컷 " + z.cuts.join(", ");
+    if (z.real) sub2 += " · 실제 객실 사진";
+    if (note) sub2 = note + (sub2 ? " · " + sub2 : "");
+    if (cutId) cap.innerHTML = "<span>" + esc(cutId) + " 레퍼런스</span><small>" + esc(sub2) + "</small>";
+    else cap.innerHTML = "<span>" + esc(z.title) + "</span><small>" + esc(sub2) + "</small>";
+  }
+
   function openLightbox(zoneKey, cutId) {
     var z = zoneByKey[zoneKey];
     if (!z) return;
     var clip = cutId ? CLIPS[cutId] : null;
-    var img = $("lb-img"), vid = $("lb-video"), cap = $("lb-cap");
     lastFocus = document.activeElement;
-
-    if (clip && clip.video) {
-      img.hidden = true; img.removeAttribute("src");
-      vid.hidden = false;
-      if (vid.dataset.src !== clip.video) {
-        vid.dataset.src = clip.video;
-        if (clip.poster) vid.setAttribute("poster", clip.poster); else vid.removeAttribute("poster");
-        vid.muted = true;
-        vid.src = clip.video;
-        vid.load();
-      }
-      var c = cutById[cutId];
-      var sub = (c ? c.costume + " · " + c.place : "") + " · 4초 샘플 (탭해서 재생)";
-      cap.innerHTML = "<span>" + esc(cutId) + " 샘플 영상</span><small>" + esc(sub) + "</small>";
-      try { var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
-    } else {
-      vid.hidden = true;
-      try { vid.pause(); } catch (e) {}
-      img.hidden = false;
-      img.src = z.img;
-      img.alt = z.title + " 레퍼런스";
-      var sub2 = z.sub || "";
-      if (z.cuts) sub2 = (sub2 ? sub2 + " · " : "") + "컷 " + z.cuts.join(", ");
-      if (z.real) sub2 += " · 실제 객실 사진";
-      cap.innerHTML = "<span>" + esc(z.title) + "</span><small>" + esc(sub2) + "</small>";
-    }
+    if (clip && clip.video) showLbVideo(z, cutId, clip);
+    else showLbImage(z, cutId, "");
     if (!lbDialog.open) {
       if (typeof lbDialog.showModal === "function") lbDialog.showModal();
       else lbDialog.setAttribute("open", "");
@@ -585,19 +823,78 @@
   function cleanupLightbox() {
     var vid = $("lb-video");
     try { vid.pause(); } catch (e) {}
+    vid.onerror = null;
+    vid.removeAttribute("src");
+    vid.removeAttribute("poster");
+    delete vid.dataset.src;
+    try { vid.load(); } catch (e) {}
     $("lb-img").removeAttribute("src");
+    lbVideoCut = null;
     if (lastFocus && typeof lastFocus.focus === "function") { try { lastFocus.focus(); } catch (e) {} }
     lastFocus = null;
   }
 
-  var lbDialog = null;
+  /* ---------- script / 후시녹음 dialog ---------- */
+  function getVoiceDoneCount() {
+    var order = getVoiceOrder();
+    var n = 0;
+    order.forEach(function (id) { if (state.voice[id]) n++; });
+    return n;
+  }
+
+  function renderScript() {
+    var c = cutById[sdCutId];
+    if (!c) return;
+    $("sd-cut").textContent = c.id;
+    $("sd-meta").textContent = c.costume + " · " + c.place + " · " + c.frame;
+    $("sd-line").textContent = "“" + c.line + "”";
+    $("sd-line").style.fontSize = session.sdSize + "px";
+    $("sd-size-val").textContent = session.sdSize + "px";
+    $("sd-takes").innerHTML = takesHTML(c);
+    syncTakeUI(c.id);
+    $("sd-voice").checked = !!state.voice[c.id];
+
+    var order = getVoiceOrder();
+    var idx = order.indexOf(c.id);
+    $("sd-pos").textContent = (idx + 1) + " / " + order.length + " · 녹음 " + getVoiceDoneCount() + "/" + order.length;
+    $("sd-prev").disabled = idx <= 0;
+    $("sd-next").disabled = idx < 0 || idx >= order.length - 1;
+  }
+
+  function openScript(id) {
+    if (!cutById[id]) return;
+    sdCutId = id;
+    renderScript();
+    if (!sdDialog.open) {
+      if (typeof sdDialog.showModal === "function") sdDialog.showModal();
+      else sdDialog.setAttribute("open", "");
+    }
+  }
+  function closeScript() {
+    if (sdDialog.open && typeof sdDialog.close === "function") sdDialog.close();
+    else sdDialog.removeAttribute("open");
+  }
+  function scriptStep(dir) {
+    var order = getVoiceOrder();
+    var idx = order.indexOf(sdCutId);
+    var n = idx + dir;
+    if (n < 0 || n >= order.length) return;
+    sdCutId = order[n];
+    renderScript();
+  }
+  function setScriptSize(delta) {
+    var v = session.sdSize + delta;
+    session.sdSize = Math.max(24, Math.min(44, v));
+    saveSession();
+    renderScript();
+  }
 
   /* ---------- copy checklist ---------- */
   function buildChecklist() {
     var doneCount = D.cuts.filter(function (c) { return !!state.done[c.id]; }).length;
     var out = [];
     out.push("다무통 텐헤드 마사지기 · 제주 촬영 콘티 " + TOTAL + "컷");
-    out.push("진행: 완료 " + doneCount + "/" + TOTAL + "컷");
+    out.push("진행: 완료 " + doneCount + "/" + TOTAL + "컷 · 후시녹음 " + getVoiceDoneCount() + "/" + TOTAL);
     out.push("");
     out.push("■ 촬영 일정");
     D.schedule.forEach(function (s) {
@@ -621,11 +918,15 @@
       var list = D.cuts.filter(function (c) { return c.group === g.key; });
       out.push("■ " + g.label + " (" + list.length + "컷) — " + g.when);
       list.forEach(function (c) {
-        out.push((state.done[c.id] ? "[x] " : "[ ] ") + c.id + "  (" + c.costume + " / " + c.time + ")");
+        out.push((state.done[c.id] ? "[x] " : "[ ] ") + c.id + "  (" + c.costume + " / " + c.time + ")" + (state.voice[c.id] ? "  [후시녹음 완료]" : ""));
         out.push("     장소·소품: " + c.place + ", " + c.props);
         out.push("     대사: \"" + c.line + "\"");
         out.push("     행동: " + c.act);
         out.push("     구도: " + c.frame);
+        if (TAKES[c.id]) {
+          var tk = state.takes[c.id] || {};
+          out.push("     세부 테이크: " + TAKES[c.id].map(function (x) { return (tk[x.id] ? "[x] " : "[ ] ") + x.label; }).join(" / "));
+        }
         if (c.moved) out.push("     (원문 시간대: " + c.timeRaw + ")");
         out.push("");
       });
@@ -660,7 +961,7 @@
     } catch (e) { return false; }
   }
 
-  /* ---------- toast (with optional action) ---------- */
+  /* ---------- toast ---------- */
   var toastTimer = null, toastAction = null;
   function toast(msg, opts) {
     opts = opts || {};
@@ -680,7 +981,7 @@
     toastTimer = setTimeout(function () { t.classList.remove("show"); toastAction = null; }, opts.duration || 2400);
   }
 
-  /* ---------- video (prep) ---------- */
+  /* ---------- prep video ---------- */
   function bindVideo() {
     var btn = $("video-play"), v = $("ref-video");
     if (!btn || !v) return;
@@ -699,7 +1000,8 @@
 
       var chip = t.closest(".chip");
       if (chip) {
-        state[chip.dataset.f] = chip.dataset.val;
+        session[chip.dataset.f] = chip.dataset.val;
+        saveSession();
         syncPressed();
         updateFacetCounts();
         applyFilters();
@@ -707,31 +1009,54 @@
       }
       var sbtn = t.closest(".sbtn");
       if (sbtn) {
-        state.status = sbtn.dataset.val;
+        session.status = sbtn.dataset.val;
+        saveSession();
         syncPressed();
         updateFacetCounts();
         applyFilters();
         return;
       }
+      var orderBtn = t.closest(".seg2-btn");
+      if (orderBtn) {
+        if (session.order !== orderBtn.dataset.order) {
+          session.order = orderBtn.dataset.order;
+          saveSession();
+          syncOrderUI();
+          var activeId = session.activeCutId;
+          renderCards();
+          updateProgress();
+          applyFilters();
+          if (session.mode === "focus") renderFocus();
+          updateFacetCounts();
+        }
+        return;
+      }
+      if (t.id === "focus-on") { enterFocus(); return; }
+      if (t.id === "focus-off") { exitFocus(); return; }
+      if (t.id === "fx-prev") { focusStep(-1); return; }
+      if (t.id === "fx-next") { focusStep(1); return; }
+
       var tabBtn = t.closest(".tab");
-      if (tabBtn) {
-        setView(tabBtn.dataset.tab);
-        return;
-      }
+      if (tabBtn) { setView(tabBtn.dataset.tab); return; }
+
       var cell = t.closest(".cell");
-      if (cell) {
-        jumpToCut(cell.dataset.cid);
-        return;
-      }
+      if (cell) { jumpToCut(cell.dataset.cid); return; }
       var crHead = t.closest(".cr-head");
       if (crHead) {
-        state.place = crHead.dataset.place;
-        state.outfit = "all"; state.status = "all";
+        session.place = crHead.dataset.place;
+        session.outfit = "all"; session.status = "all";
+        session.mode = "list";
+        saveSession();
         syncPressed();
+        applyMode();
         applyFilters();
         setView("shoot");
         return;
       }
+
+      var scriptBtn = t.closest(".btn-script");
+      if (scriptBtn) { openScript(scriptBtn.dataset.script); return; }
+
       var doneBtn = t.closest(".done-btn");
       if (doneBtn) {
         var card = doneBtn.closest(".cut");
@@ -739,26 +1064,25 @@
         return;
       }
       var mediaBtn = t.closest(".cut-media");
-      if (mediaBtn) {
-        openLightbox(mediaBtn.dataset.zone, mediaBtn.dataset.cut);
-        return;
-      }
+      if (mediaBtn) { openLightbox(mediaBtn.dataset.zone, mediaBtn.dataset.cut); return; }
       var zoneBtn = t.closest(".zone");
-      if (zoneBtn) {
-        openLightbox(zoneBtn.dataset.zone, null);
-        return;
-      }
-      if (t.id === "lb-close" || t === $("lb-inner") || t === lbDialog) {
-        closeLightbox();
-        return;
-      }
+      if (zoneBtn) { openLightbox(zoneBtn.dataset.zone, null); return; }
+
+      if (t.id === "lb-close" || t === $("lb-inner") || t === lbDialog) { closeLightbox(); return; }
+      if (t.id === "sd-close" || t === $("script-dialog")) { closeScript(); return; }
+      if (t.id === "sd-minus") { setScriptSize(-4); return; }
+      if (t.id === "sd-plus") { setScriptSize(4); return; }
+      if (t.id === "sd-prev") { scriptStep(-1); return; }
+      if (t.id === "sd-next") { scriptStep(1); return; }
+
       if (t.id === "reset-done") {
-        if (window.confirm("촬영 완료 체크를 모두 지울까요?")) {
+        if (window.confirm("촬영 완료 체크를 모두 지울까요?\n(세부 테이크·소품·후시녹음 체크는 그대로 남습니다)")) {
           state.done = {};
           var ok = saveObj(LS.done, state.done);
           qsa(".cut").forEach(function (card) { applyDoneCard(card, false); });
           updateProgress();
           applyFilters();
+          if (session.mode === "focus") renderFocus();
           toast(ok ? "완료 체크를 초기화했어요" : "초기화했지만 저장에는 실패했어요", { duration: 2400 });
         }
         return;
@@ -783,18 +1107,43 @@
 
     document.addEventListener("change", function (ev) {
       var t = ev.target;
-      if (t && t.matches && t.matches("input[data-pk]")) {
+      if (!t || !t.matches) return;
+      if (t.matches("input[data-pk]")) {
         var key = t.dataset.pk;
         if (t.checked) state.props[key] = true; else delete state.props[key];
         var ok = saveObj(LS.props, state.props);
         updatePropsUI();
         if (!ok) toast("소품 체크 저장에 실패했어요", { duration: 2600 });
+        return;
+      }
+      if (t.matches("input[data-take]")) {
+        var raw = t.dataset.take || "";
+        var i = raw.lastIndexOf(":");
+        var cid = raw.slice(0, i), tid = raw.slice(i + 1);
+        if (!cutById[cid]) return;
+        state.takes[cid] = state.takes[cid] || {};
+        if (t.checked) state.takes[cid][tid] = true; else delete state.takes[cid][tid];
+        if (Object.keys(state.takes[cid]).length === 0) delete state.takes[cid];
+        var ok2 = saveObj(LS.takes, state.takes);
+        syncTakeUI(cid);
+        if (!ok2) toast("세부 테이크 저장에 실패했어요", { duration: 2600 });
+        return;
+      }
+      if (t.id === "sd-voice") {
+        if (t.checked) state.voice[sdCutId] = true; else delete state.voice[sdCutId];
+        var ok3 = saveObj(LS.voice, state.voice);
+        renderScript();
+        if (!ok3) toast("후시녹음 체크 저장에 실패했어요", { duration: 2600 });
+        return;
       }
     });
 
     if (lbDialog) {
       lbDialog.addEventListener("close", cleanupLightbox);
       lbDialog.addEventListener("cancel", function (ev) { ev.preventDefault(); closeLightbox(); });
+    }
+    if (sdDialog) {
+      sdDialog.addEventListener("cancel", function (ev) { ev.preventDefault(); closeScript(); });
     }
   }
 
@@ -806,7 +1155,7 @@
     if (m && typeof m === "object") {
       Object.keys(m).forEach(function (id) {
         var v = m[id];
-        if (v && typeof v === "object" && v.video) {
+        if (v && typeof v === "object" && v.video && cutById[id]) {
           CLIPS[id] = { video: v.video, poster: v.poster || "" };
         }
       });
@@ -817,6 +1166,7 @@
   function init() {
     loadClips();
     lbDialog = $("lightbox");
+    sdDialog = $("script-dialog");
     renderNotice();
     renderSchedule();
     renderProgressShell();
@@ -828,8 +1178,10 @@
     bind();
     bindVideo();
     updatePropsUI();
-    updateProgress();
     syncPressed();
+    syncOrderUI();
+    applyMode();
+    updateProgress();
     applyFilters();
     setView(state.view, true);
   }
