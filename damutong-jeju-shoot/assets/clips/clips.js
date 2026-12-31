@@ -1,4 +1,4 @@
-/* 컷별 4초 샘플 영상 매핑 — 생성: 2027-01-01 (27/29컷, 10-5·10-6은 레퍼런스 이미지로 폴백) */
+/* 컷별 4초 샘플 영상 매핑 — 생성: 2027-01-01 (29/29컷) */
 window.SHOOT_CLIPS = {
   "version": 1,
   "clips": {
@@ -135,6 +135,16 @@ window.SHOOT_CLIPS = {
     "10-4": {
       "video": "assets/clips/10-4.mp4",
       "poster": "assets/clips/10-4.jpg",
+      "duration": 4
+    },
+    "10-5": {
+      "video": "assets/clips/10-5.mp4",
+      "poster": "assets/clips/10-5.jpg",
+      "duration": 4
+    },
+    "10-6": {
+      "video": "assets/clips/10-6.mp4",
+      "poster": "assets/clips/10-6.jpg",
       "duration": 4
     }
   }
