@@ -6,6 +6,10 @@
   var TAKES = window.SHOOT_TAKES || {};
   var SESSIONS = window.SHOOT_SESSIONS || [];
   var VOICE_ORDER = window.SHOOT_VOICE_ORDER || [];
+  var FRAMES = window.SHOOT_FRAMES || {};
+  var MIN_SEC = window.SHOOT_MIN_SEC || {};
+  var PREP = window.SHOOT_PREP || [];
+  var AFTER = window.SHOOT_AFTER || [];
   var TOTAL = D.cuts.length;
   var VIEWS = ["shoot", "status", "prep"];
   var LS = {
@@ -14,7 +18,8 @@
     view: "damutong-jeju-shoot/v1/view",
     session: "damutong-jeju-shoot/v2/session",
     takes: "damutong-jeju-shoot/v2/takes",
-    voice: "damutong-jeju-shoot/v2/voice"
+    voice: "damutong-jeju-shoot/v2/voice",
+    prep: "damutong-jeju-shoot/v2/prep"
   };
 
   var groupByKey = {}, outfitByKey = {}, zoneByKey = {}, cutById = {};
@@ -61,13 +66,15 @@
     done: loadObj(LS.done),
     props: loadObj(LS.props),
     takes: loadObj(LS.takes),
-    voice: loadObj(LS.voice)
+    voice: loadObj(LS.voice),
+    prep: loadObj(LS.prep)
   };
 
   var cellEls = {};
   var lastFocus = null;
   var lbDialog = null, sdDialog = null, sdCutId = null;
   var scrollMemo = { shoot: 0, status: 0, prep: 0 };
+  var timerId = null, timerEnd = 0, timerSec = 0;
 
   /* ---------- utils ---------- */
   function $(id) { return document.getElementById(id); }
@@ -284,18 +291,6 @@
   }
 
   /* ---------- takes ---------- */
-  function takesHTML(c) {
-    var list = TAKES[c.id];
-    if (!list || !list.length) return "";
-    var rows = list.map(function (t) {
-      return '<label class="take"><input type="checkbox" data-take="' + escAttr(c.id + ":" + t.id) + '" data-take-id="' + escAttr(t.id) + '">' +
-        '<span class="pbox" aria-hidden="true"></span><span class="ttext">' + esc(t.label) + '</span>' +
-        (t.minSec ? '<span class="tsec">' + t.minSec + '초+</span>' : "") + '</label>';
-    }).join("");
-    return '<div class="takes" data-cut="' + escAttr(c.id) + '">' +
-      '<div class="takes-head"><span>세부 테이크</span><b data-tk>0/' + list.length + '</b></div>' + rows + '</div>';
-  }
-
   function syncTakeUI(cutId) {
     var list = TAKES[cutId];
     if (!list) return;
@@ -310,6 +305,12 @@
         inp.checked = !!t[inp.dataset.takeId];
       });
     });
+    qsa("[data-sb]").forEach(function (el) {
+      if (el.dataset.sb !== cutId) return;
+      qsa("[data-sb-take]", el).forEach(function (p) {
+        p.classList.toggle("on", !!t[p.dataset.sbTake]);
+      });
+    });
   }
 
   function takeState(cutId) {
@@ -318,6 +319,85 @@
     var t = state.takes[cutId] || {};
     var d = list.filter(function (x) { return !!t[x.id]; }).length;
     return { done: d, total: list.length };
+  }
+
+  /* ---------- prep checklist (장소별 촬영 전 준비) ---------- */
+  var prepTotal = PREP.reduce(function (a, s) { return a + s.items.length; }, 0);
+
+  function renderPrepSessions() {
+    if (!PREP.length || !$("prep-tile")) return;
+    var cols = PREP.map(function (s) {
+      var items = s.items.map(function (text, i) {
+        var pk = s.id + ":" + i;
+        return '<label class="pitem"><input type="checkbox" data-prep="' + pk + '"' + (state.prep[pk] ? " checked" : "") + '>' +
+          '<span class="pbox" aria-hidden="true"></span><span class="ptext">' + esc(text) + '</span></label>';
+      }).join("");
+      return '<div class="pblock" data-pblock="' + s.id + '">' +
+        '<div class="pblock-title" style="--c:' + s.color + '"><span class="pdot" aria-hidden="true"></span>' + esc(s.label) +
+        '<span class="cnt" data-pc="' + s.id + '">0/' + s.items.length + '</span></div>' +
+        '<div class="pitems">' + items + '</div></div>';
+    }).join("");
+    $("prep-tile").innerHTML =
+      '<div class="tile-head"><div class="t-title">촬영 전 준비 체크</div>' +
+      '<span class="badge" id="prep-badge">0 / ' + prepTotal + '</span></div>' +
+      '<div class="prop-grid prop-grid-2">' + cols + '</div>' +
+      '<p class="prog-note">준비가 덜 돼도 촬영 완료는 막지 않아요. 체크는 이 브라우저에 저장됩니다.</p>';
+  }
+
+  function updatePrepUI() {
+    var doneAll = 0;
+    PREP.forEach(function (s) {
+      var d = 0;
+      for (var i = 0; i < s.items.length; i++) { if (state.prep[s.id + ":" + i]) d++; }
+      doneAll += d;
+      var el = document.querySelector('[data-pc="' + s.id + '"]');
+      if (el) { el.textContent = d + "/" + s.items.length; el.classList.toggle("full", d === s.items.length); }
+    });
+    var b = $("prep-badge");
+    if (b) {
+      b.textContent = doneAll + " / " + prepTotal;
+      b.style.color = doneAll === prepTotal ? "#052318" : "";
+      b.style.background = doneAll === prepTotal ? "var(--em)" : "";
+    }
+  }
+
+  function renderAfter() {
+    if (!$("after-tile") || !AFTER.length) return;
+    $("after-tile").innerHTML = '<div class="tile-head"><div class="t-title">촬영 후 업로드</div><span class="badge">공통 세팅</span></div>' +
+      '<ul class="after-list">' + AFTER.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul>';
+  }
+
+  /* ---------- focus-mode countdown timer ---------- */
+  function stopTimer(clearDisplay) {
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    if (clearDisplay) {
+      var el = document.querySelector("#focus-card [data-tm]");
+      if (el) { el.textContent = "—"; el.classList.remove("ok"); }
+    }
+  }
+
+  function startTimer(sec) {
+    stopTimer(true);
+    timerSec = sec;
+    timerEnd = Date.now() + sec * 1000;
+    var el = document.querySelector("#focus-card [data-tm]");
+    if (!el) return;
+    el.classList.remove("ok");
+    el.textContent = sec + "초";
+    timerId = setInterval(function () {
+      var disp = document.querySelector("#focus-card [data-tm]");
+      if (!disp) { stopTimer(false); return; }
+      var remain = timerEnd - Date.now();
+      if (remain <= 0) {
+        clearInterval(timerId); timerId = null;
+        disp.textContent = "✓ " + timerSec + "초 충족";
+        disp.classList.add("ok");
+        if (navigator.vibrate) { try { navigator.vibrate([30, 60, 30]); } catch (e) {} }
+        toast(timerSec + "초 타이머 완료 — 다음 촬영으로", { duration: 2200 });
+        return;
+      }
+      disp.textContent = Math.ceil(remain / 1000) + "초";
+    }, 100);
   }
 
   /* ---------- cut cards ---------- */
@@ -330,12 +410,113 @@
     };
   }
 
-  function cardHTML(c, big) {
+  function minSecInfo(c) {
+    var m = MIN_SEC[c.id];
+    if (m) return { min: m.minSec, label: m.label };
+    var t = TAKES[c.id];
+    if (t && t.length && t[0].minSec) return { min: t[0].minSec, label: t[0].label };
+    return null;
+  }
+
+  /* 9:16 구도 도식 SVG (viewBox 90x160) */
+  function frameSVG(p) {
+    var t = p.type || "medium";
+    var Em = "#34d399", Sl = "#94a3b8", Am = "#fbbf24";
+    var g = '<rect x="1" y="1" width="88" height="158" rx="10" fill="#0a1016" stroke="rgba(255,255,255,.14)"/>' +
+      '<g stroke="rgba(255,255,255,.08)" stroke-width="1">' +
+        '<line x1="30" y1="2" x2="30" y2="158"/><line x1="60" y1="2" x2="60" y2="158"/>' +
+        '<line x1="2" y1="53.3" x2="88" y2="53.3"/><line x1="2" y1="106.7" x2="88" y2="106.7"/>' +
+      '</g>';
+    var shape = "";
+    if (t === "wide") {
+      shape = '<circle cx="45" cy="36" r="8" fill="none" stroke="' + Sl + '" stroke-width="2.4"/>' +
+        '<rect x="33" y="48" width="24" height="62" rx="10" fill="none" stroke="' + Sl + '" stroke-width="2.4"/>' +
+        '<line x1="39" y1="112" x2="39" y2="150" stroke="' + Sl + '" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<line x1="51" y1="112" x2="51" y2="150" stroke="' + Sl + '" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<rect x="35" y="92" width="20" height="9" rx="3" fill="' + Em + '"/>';
+    } else if (t === "medium") {
+      shape = '<circle cx="45" cy="56" r="11" fill="none" stroke="' + Sl + '" stroke-width="2.4"/>' +
+        '<rect x="20" y="70" width="50" height="82" rx="16" fill="none" stroke="' + Sl + '" stroke-width="2.4"/>' +
+        '<rect x="29" y="108" width="32" height="12" rx="4" fill="' + Em + '"/>';
+    } else if (t === "macro") {
+      shape = '<rect x="13" y="44" width="64" height="56" rx="14" fill="' + hexA(Em, .14) + '" stroke="' + Em + '" stroke-width="2.2"/>' +
+        '<circle cx="28" cy="112" r="5" fill="' + Em + '"/><circle cx="41" cy="112" r="5" fill="' + Em + '"/><circle cx="54" cy="112" r="5" fill="' + Em + '"/><circle cx="66" cy="112" r="5" fill="' + Em + '"/>' +
+        '<line x1="8" y1="52" x2="8" y2="60" stroke="' + Am + '" stroke-width="2"/><line x1="8" y1="84" x2="8" y2="92" stroke="' + Am + '" stroke-width="2"/>' +
+        '<line x1="82" y1="52" x2="82" y2="60" stroke="' + Am + '" stroke-width="2"/><line x1="82" y1="84" x2="82" y2="92" stroke="' + Am + '" stroke-width="2"/>';
+    } else if (t === "high") {
+      shape = '<rect x="10" y="64" width="70" height="66" rx="8" fill="none" stroke="' + Sl + '" stroke-width="2.2"/>' +
+        '<circle cx="34" cy="96" r="17" fill="' + hexA(Em, .16) + '" stroke="' + Em + '" stroke-width="2.2"/>' +
+        '<rect x="58" y="80" width="14" height="20" rx="3" fill="none" stroke="' + Sl + '" stroke-width="2"/>';
+    } else if (t === "cta") {
+      shape = '<rect x="28" y="46" width="34" height="40" rx="9" fill="' + hexA(Em, .18) + '" stroke="' + Em + '" stroke-width="2.2"/>' +
+        '<rect x="12" y="106" width="66" height="42" rx="8" fill="' + hexA(Am, .12) + '" stroke="' + Am + '" stroke-width="2" stroke-dasharray="5 4"/>' +
+        '<path d="M45 100 L45 120 M38 113 L45 120 L52 113" fill="none" stroke="' + Am + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+    } else if (t === "splitHalf") {
+      shape = '<circle cx="45" cy="60" r="10" fill="none" stroke="' + Sl + '" stroke-width="2.2"/>' +
+        '<rect x="26" y="74" width="38" height="64" rx="12" fill="none" stroke="' + Sl + '" stroke-width="2.2"/>' +
+        '<rect x="33" y="102" width="24" height="10" rx="3" fill="' + Em + '"/>';
+    }
+    return '<svg viewBox="0 0 90 160" aria-hidden="true" focusable="false">' + g + shape + '</svg>';
+  }
+
+  function renderStoryboard(c, big) {
+    var f = FRAMES[c.id];
+    if (!f) return "";
+    var panels = f.panels || [{ type: f.type, label: f.label }];
+    var t = state.takes[c.id] || {};
+    var html = panels.map(function (p, i) {
+      var on = p.takeId && t[p.takeId];
+      return '<div class="sb-p' + (on ? " on" : "") + (f.type === "split" ? " half" : "") + '"' +
+        (p.takeId ? ' data-sb-take="' + escAttr(p.takeId) + '"' : "") + '>' +
+        '<div class="sb-svg">' + frameSVG(p) + '</div>' +
+        '<span class="sb-l">' + (panels.length > 1 ? (i + 1) + ". " : "") + esc(p.label || "") + '</span></div>';
+    }).join("");
+    var note = f.editLayout === "quad" ? '<div class="sb-note">4분할은 편집용 배치 · 촬영은 1회</div>' : "";
+    return '<div class="sb' + (big ? " big" : "") + '" data-sb="' + escAttr(c.id) + '">' + html + '</div>' + note;
+  }
+
+  function timerHTML(c) {
+    var info = minSecInfo(c);
+    if (!info) return "";
+    var takes = TAKES[c.id];
+    var curLabel = info.label || "";
+    if (takes) {
+      var t = state.takes[c.id] || {};
+      var next = null;
+      for (var i = 0; i < takes.length; i++) { if (!t[takes[i].id]) { next = takes[i]; break; } }
+      curLabel = next ? next.label : "모든 테이크 체크됨";
+    }
+    var rec = info.min + 4;
+    return '<div class="timer" data-timer>' +
+      '<div class="timer-info"><b>최소 ' + info.min + '초+</b>' +
+      '<span>' + (takes ? "테이크마다 · " : "") + '권장 전체 녹화 ' + rec + '초 (시작·끝 2초 여유 포함)</span>' +
+      '<em>' + (takes ? "현재 테이크: " : "") + esc(curLabel) + '</em></div>' +
+      '<div class="timer-ctl">' +
+        '<button class="tm-btn" type="button" data-sec="' + info.min + '">' + info.min + '초</button>' +
+        '<button class="tm-btn" type="button" data-sec="10">10초</button>' +
+        '<span class="tm-disp" data-tm>—</span>' +
+      '</div></div>';
+  }
+
+  function takesHTML(c) {
+    var list = TAKES[c.id];
+    if (!list || !list.length) return "";
+    var rows = list.map(function (t) {
+      return '<label class="take"><input type="checkbox" data-take="' + escAttr(c.id + ":" + t.id) + '" data-take-id="' + escAttr(t.id) + '">' +
+        '<span class="pbox" aria-hidden="true"></span><span class="ttext">' + esc(t.label) + '</span>' +
+        (t.minSec ? '<span class="tsec">' + t.minSec + '초+</span>' : "") + '</label>';
+    }).join("");
+    return '<div class="takes" data-cut="' + escAttr(c.id) + '">' +
+      '<div class="takes-head"><span>세부 테이크</span><b data-tk>0/' + list.length + '</b></div>' + rows + '</div>';
+  }
+
+  function listCardHTML(c) {
     var g = groupByKey[c.group];
     var oc = outfitByKey[c.outfit];
     var media = mediaFor(c);
+    var info = minSecInfo(c);
     var act = esc(c.act).replace(/ → /g, ' <span class="ar">→</span> ');
-    return '<article class="cut' + (big ? " big" : "") + '" data-id="' + escAttr(c.id) + '" data-group="' + c.group + '" data-outfit="' + c.outfit +
+    return '<article class="cut" data-id="' + escAttr(c.id) + '" data-group="' + c.group + '" data-outfit="' + c.outfit +
       '" style="--c:' + g.color + '">' +
       '<div class="cut-head">' +
         '<button class="cut-media" type="button" data-zone="' + c.zone + '" data-cut="' + escAttr(c.id) + '" aria-label="' + escAttr(c.id) + (media.hasClip ? " 샘플 영상 보기" : " 레퍼런스 이미지 크게 보기") + '">' +
@@ -350,16 +531,55 @@
           '</div>' +
           '<div class="cut-loc">📍 ' + esc(c.place) + '</div>' +
           '<div class="row"><span class="tag time">⏱ ' + esc(c.time) + '</span></div>' +
-          '<div class="row"><span class="chip-frame">🎥 ' + esc(c.frame) + '</span></div>' +
+          '<div class="row"><span class="chip-frame">🎥 ' + esc(c.frame) + '</span>' +
+            (info ? '<span class="tag minsec">⏱ 최소 ' + info.min + '초+</span>' : "") + '</div>' +
         '</div>' +
       '</div>' +
       '<blockquote class="line">“' + esc(c.line) + '”</blockquote>' +
+      renderStoryboard(c, false) +
       '<p class="act">' + act + '</p>' +
       takesHTML(c) +
       '<div class="props-line"><span class="pl-label">소품</span>' + esc(c.props) + '</div>' +
       (c.moved ? '<div class="moved-note">↺ 원래 시간대 ' + esc(c.timeRaw) + ' → ' + esc(c.time) + '로 변경</div>' : "") +
       '<button class="done-btn" type="button" aria-pressed="false" aria-label="' + escAttr(c.id) + ' 촬영 완료"><span class="done-ico" aria-hidden="true"></span><span class="done-txt">촬영 완료</span></button>' +
     '</article>';
+  }
+
+  function focusCardHTML(c) {
+    var g = groupByKey[c.group];
+    var oc = outfitByKey[c.outfit];
+    var media = mediaFor(c);
+    var info = minSecInfo(c);
+    var act = esc(c.act).replace(/ → /g, ' <span class="ar">→</span> ');
+    return '<article class="cut big" data-id="' + escAttr(c.id) + '" data-group="' + c.group + '" data-outfit="' + c.outfit +
+      '" style="--c:' + g.color + '">' +
+      '<div class="cut-top">' +
+        '<span class="cut-id">' + esc(c.id) + '</span>' +
+        '<span class="tag outfit" style="color:' + oc.color + ';background:' + hexA(oc.color, .12) + ';border-color:' + hexA(oc.color, .38) + '">' + esc(c.costume) + '</span>' +
+        '<button class="btn-script" type="button" data-script="' + escAttr(c.id) + '" aria-label="' + escAttr(c.id) + ' 대사 크게 보기 · 후시녹음"><span aria-hidden="true">🔍</span> 대사 크게</button>' +
+      '</div>' +
+      '<blockquote class="line">“' + esc(c.line) + '”</blockquote>' +
+      '<div class="sb-row">' +
+        '<button class="cut-media" type="button" data-zone="' + c.zone + '" data-cut="' + escAttr(c.id) + '" aria-label="' + escAttr(c.id) + (media.hasClip ? " 샘플 영상 보기" : " 레퍼런스 이미지 크게 보기") + '">' +
+          '<img src="' + media.thumb + '" alt="" loading="lazy" decoding="async" width="300" height="533">' +
+          (media.hasClip ? '<span class="play-badge">▶ 샘플</span>' : "") +
+        '</button>' +
+        renderStoryboard(c, true) +
+      '</div>' +
+      '<div class="cut-loc">📍 ' + esc(c.place) + '</div>' +
+      '<div class="row"><span class="tag time">⏱ ' + esc(c.time) + '</span><span class="chip-frame">🎥 ' + esc(c.frame) + '</span>' +
+        (info ? '<span class="tag minsec">⏱ 최소 ' + info.min + '초+</span>' : "") + '</div>' +
+      '<p class="act">' + act + '</p>' +
+      timerHTML(c) +
+      takesHTML(c) +
+      '<div class="props-line"><span class="pl-label">소품</span>' + esc(c.props) + '</div>' +
+      (c.moved ? '<div class="moved-note">↺ 원래 시간대 ' + esc(c.timeRaw) + ' → ' + esc(c.time) + '로 변경</div>' : "") +
+      '<button class="done-btn" type="button" aria-pressed="false" aria-label="' + escAttr(c.id) + ' 촬영 완료"><span class="done-ico" aria-hidden="true"></span><span class="done-txt">촬영 완료</span></button>' +
+    '</article>';
+  }
+
+  function cardHTML(c, big) {
+    return big ? focusCardHTML(c) : listCardHTML(c);
   }
 
   function renderCards() {
@@ -586,6 +806,7 @@
   }
 
   function renderFocus() {
+    stopTimer(false);
     var seq = getSequence();
     if (!session.activeCutId || seq.indexOf(session.activeCutId) < 0) {
       var firstPending = null;
@@ -669,6 +890,7 @@
     var id = card.dataset.id;
     if (!cutById[id]) return;
     var now = !state.done[id];
+    stopTimer(true);
 
     if (now) {
       var ts = takeState(id);
@@ -914,6 +1136,19 @@
       });
     });
     out.push("");
+    if (PREP.length) {
+      out.push("■ 촬영 전 준비 체크");
+      PREP.forEach(function (s) {
+        out.push("[" + s.label + " · " + s.when + "]");
+        s.items.forEach(function (it, i) { out.push((state.prep[s.id + ":" + i] ? "[x] " : "[ ] ") + it); });
+      });
+      out.push("");
+    }
+    if (AFTER.length) {
+      out.push("■ 촬영 후 업로드");
+      AFTER.forEach(function (t) { out.push("- " + t); });
+      out.push("");
+    }
     D.groups.forEach(function (g) {
       var list = D.cuts.filter(function (c) { return c.group === g.key; });
       out.push("■ " + g.label + " (" + list.length + "컷) — " + g.when);
@@ -1057,6 +1292,9 @@
       var scriptBtn = t.closest(".btn-script");
       if (scriptBtn) { openScript(scriptBtn.dataset.script); return; }
 
+      var tmBtn = t.closest(".tm-btn");
+      if (tmBtn) { startTimer(parseInt(tmBtn.dataset.sec, 10)); return; }
+
       var doneBtn = t.closest(".done-btn");
       if (doneBtn) {
         var card = doneBtn.closest(".cut");
@@ -1075,6 +1313,8 @@
       if (t.id === "sd-prev") { scriptStep(-1); return; }
       if (t.id === "sd-next") { scriptStep(1); return; }
 
+      if (t.id === "export-btn") { exportBackup(); return; }
+      if (t.id === "import-btn") { var fi = $("import-file"); if (fi) { fi.value = ""; fi.click(); } return; }
       if (t.id === "reset-done") {
         if (window.confirm("촬영 완료 체크를 모두 지울까요?\n(세부 테이크·소품·후시녹음 체크는 그대로 남습니다)")) {
           state.done = {};
@@ -1108,12 +1348,21 @@
     document.addEventListener("change", function (ev) {
       var t = ev.target;
       if (!t || !t.matches) return;
+      if (t.id === "import-file") { importBackupFile(t.files && t.files[0]); return; }
       if (t.matches("input[data-pk]")) {
         var key = t.dataset.pk;
         if (t.checked) state.props[key] = true; else delete state.props[key];
         var ok = saveObj(LS.props, state.props);
         updatePropsUI();
         if (!ok) toast("소품 체크 저장에 실패했어요", { duration: 2600 });
+        return;
+      }
+      if (t.matches("input[data-prep]")) {
+        var pkey = t.dataset.prep;
+        if (t.checked) state.prep[pkey] = true; else delete state.prep[pkey];
+        var okp = saveObj(LS.prep, state.prep);
+        updatePrepUI();
+        if (!okp) toast("준비 체크 저장에 실패했어요", { duration: 2600 });
         return;
       }
       if (t.matches("input[data-take]")) {
@@ -1147,6 +1396,61 @@
     }
   }
 
+  /* ---------- backup export / import (v1·v2 localStorage 키) ---------- */
+  var BACKUP_KEYS = [LS.done, LS.props, LS.view, LS.session, LS.takes, LS.voice, LS.prep];
+
+  function storageAvailable() {
+    try { localStorage.setItem("__djs_test", "1"); localStorage.removeItem("__djs_test"); return true; } catch (e) { return false; }
+  }
+
+  function exportBackup() {
+    var data = {};
+    BACKUP_KEYS.forEach(function (k) { try { var v = localStorage.getItem(k); if (v != null) data[k] = v; } catch (e) {} });
+    var payload = { app: "damutong-jeju-shoot", version: 1, exportedAt: new Date().toISOString(), data: data };
+    try {
+      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      var d = new Date();
+      var stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
+      a.href = url;
+      a.download = "damutong-jeju-shoot-backup-" + stamp + ".json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      toast("백업 파일을 내보냈어요 (다운로드)", { duration: 2600 });
+    } catch (e) {
+      toast("백업 내보내기에 실패했어요", { duration: 2600 });
+    }
+  }
+
+  function importBackupFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var obj = JSON.parse(String(reader.result || ""));
+        var data = obj && obj.data;
+        if (!data || typeof data !== "object") throw new Error("bad format");
+        if (!window.confirm("백업을 불러오면 이 브라우저의 체크·설정이 백업 내용으로 바뀝니다.\n계속할까요?")) return;
+        var n = 0;
+        BACKUP_KEYS.forEach(function (k) {
+          if (Object.prototype.hasOwnProperty.call(data, k) && typeof data[k] === "string") {
+            try { localStorage.setItem(k, data[k]); n++; } catch (e) {}
+          }
+        });
+        if (!n) throw new Error("no keys");
+        toast("백업을 불러왔어요 — 새로고침합니다", { duration: 1400 });
+        setTimeout(function () { location.reload(); }, 900);
+      } catch (e) {
+        toast("백업 파일을 읽지 못했어요 (형식 확인)", { duration: 3000 });
+      }
+    };
+    reader.onerror = function () { toast("백업 파일을 읽지 못했어요", { duration: 2600 }); };
+    reader.readAsText(file);
+  }
+
   /* ---------- clips (assets/clips/clips.js → window.SHOOT_CLIPS) ---------- */
   function loadClips() {
     var j = window.SHOOT_CLIPS;
@@ -1170,20 +1474,26 @@
     renderNotice();
     renderSchedule();
     renderProgressShell();
+    renderPrepSessions();
     renderSettings();
     renderProps();
     renderZones();
+    renderAfter();
     renderFilters();
     renderCards();
     bind();
     bindVideo();
     updatePropsUI();
+    updatePrepUI();
     syncPressed();
     syncOrderUI();
     applyMode();
     updateProgress();
     applyFilters();
     setView(state.view, true);
+    if (!storageAvailable()) {
+      toast("이 브라우저에서는 기록 저장이 안 돼요 (시크릿 모드일 수 있어요)", { duration: 4200 });
+    }
   }
 
   init();
