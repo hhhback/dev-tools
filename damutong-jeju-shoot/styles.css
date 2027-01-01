@@ -88,7 +88,7 @@ h1 em { font-style: normal; color: var(--em); }
 .head-sub { font-size: 12px; color: var(--ink-2); word-break: keep-all; }
 .head-sub b { color: var(--ink); font-weight: 700; }
 .head-sub .sep { margin: 0 5px; color: var(--ink-3); }
-.head-side { flex: 0 0 auto; }
+.head-side { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .stamp {
   font-size: 11.5px;
   color: var(--ink-2);
@@ -887,6 +887,70 @@ dialog.script-dlg::backdrop {
 @media (min-width: 560px) {
   .prop-grid.prop-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---------- Google Drive upload ---------- */
+a.drive-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  text-decoration: none; color: var(--cy);
+  border-color: rgba(34, 211, 238, .32); background: rgba(34, 211, 238, .1);
+  font-size: 11.5px; font-weight: 700;
+}
+a.drive-chip:active { background: rgba(34, 211, 238, .2); }
+
+.drive-tile { border-color: rgba(34, 211, 238, .24); }
+.drive-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.drv-card {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-height: 62px; padding: 8px 3px; border-radius: 12px; text-align: center;
+  background: var(--tile-2); border: 1px solid var(--line-2); color: var(--ink);
+  text-decoration: none; cursor: pointer;
+}
+.drv-card .dc-name { font-size: 12.5px; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; word-break: keep-all; }
+.drv-card .dc-sub { font-size: 10px; color: var(--ink-3); line-height: 1.2; white-space: nowrap; }
+.drv-card:active { background: rgba(34, 211, 238, .16); }
+.drv-card.root { border-color: rgba(52, 211, 153, .38); }
+.drv-card.root .dc-name { color: var(--em); }
+.drive-tip {
+  margin: 10px 0 0; padding: 8px 10px; border-radius: 10px;
+  background: rgba(52, 211, 153, .08); border: 1px solid rgba(52, 211, 153, .22);
+  font-size: 12px; font-weight: 700; color: #a7f3d0; line-height: 1.5; word-break: keep-all;
+}
+.drive-tip .tip-ico { margin-right: 5px; }
+.drive-note { margin: 6px 0 0; font-size: 11px; color: var(--ink-3); line-height: 1.5; word-break: keep-all; }
+.drive-note b { color: var(--ink-2); font-weight: 700; }
+
+/* 컷 카드 · 집중 모드: 드라이브 열기 + 파일명 복사 */
+.cut-drive { margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--line); }
+.cd-info { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; font-size: 11px; color: var(--ink-3); }
+.cd-file {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 12px; font-weight: 800; color: var(--ink); letter-spacing: -.01em;
+  background: var(--tile-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px;
+}
+.cd-btns { display: flex; gap: 8px; }
+.drv-btn, .fn-btn {
+  flex: 1 1 0; min-width: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 44px; padding: 0 6px; border-radius: 12px;
+  font-size: 12.5px; font-weight: 800; white-space: nowrap; text-decoration: none; cursor: pointer;
+  touch-action: manipulation;
+}
+.drv-btn { color: var(--cy); background: rgba(34, 211, 238, .1); border: 1px solid rgba(34, 211, 238, .32); }
+.fn-btn { color: var(--ink); background: var(--tile-2); border: 1px solid var(--line-2); }
+.drv-btn:active { background: rgba(34, 211, 238, .22); }
+.fn-btn:active { background: var(--tile); }
+.cut.big .cd-info { font-size: 12.5px; }
+.cut.big .cd-file { font-size: 13.5px; }
+.cut.big .drv-btn, .cut.big .fn-btn { min-height: 52px; font-size: 14px; }
+
+/* 대사·후시녹음 모드: 후시녹음 폴더 */
+.sd-drive {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 44px; border-radius: 12px; text-decoration: none;
+  border: 1px solid rgba(34, 211, 238, .32); background: rgba(34, 211, 238, .1);
+  color: var(--cy); font-size: 12.5px; font-weight: 800;
+}
+.sd-drive:active { background: rgba(34, 211, 238, .2); }
 
 /* ---------- responsive ---------- */
 @media (min-width: 560px) {
