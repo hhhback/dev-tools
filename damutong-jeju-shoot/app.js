@@ -445,7 +445,7 @@
           '<span class="dc-name">' + esc(it.name) + '</span><span class="dc-sub">' + esc(it.sub) + '</span></a>';
       }).join("") + '</div>' +
       '<p class="drive-tip"><span class="tip-ico" aria-hidden="true">💡</span>' + esc(DRIVE.tip || "") + '</p>' +
-      '<p class="drive-note">컷 카드의 <b>파일명 복사</b> 버튼으로 저장 이름을 그대로 복사해요 · 예: 3-11(2).mp4</p>';
+      '<p class="drive-note">컷 카드의 <b>파일명 복사</b> 버튼으로 저장 이름을 그대로 복사해요 · 예: <span class="nw">3-11(2).mp4</span></p>';
   }
 
   /* ---------- cut cards ---------- */
