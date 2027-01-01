@@ -10,6 +10,7 @@
   var MIN_SEC = window.SHOOT_MIN_SEC || {};
   var PREP = window.SHOOT_PREP || [];
   var AFTER = window.SHOOT_AFTER || [];
+  var DRIVE = D.drive || null;
   var TOTAL = D.cuts.length;
   var VIEWS = ["shoot", "status", "prep"];
   var LS = {
@@ -400,6 +401,53 @@
     }, 100);
   }
 
+  /* ---------- Google Drive upload (폴더 바로가기 · 파일명 복사) ---------- */
+  function driveFor(id) {
+    if (!DRIVE || !DRIVE.folders) return null;
+    var fc = (DRIVE.files || {})[id];
+    if (!fc) return null;
+    var plan = String(id).indexOf("10-") === 0 ? "10" : "3";
+    var folder = DRIVE.folders[plan];
+    if (!folder || !folder.url) return null;
+    return { url: folder.url, folder: folder.name, file: fc };
+  }
+
+  function driveRowHTML(c) {
+    var d = driveFor(c.id);
+    if (!d) return "";
+    return '<div class="cut-drive">' +
+      '<div class="cd-info"><span class="cd-folder">' + esc(d.folder) + ' 폴더</span><code class="cd-file">' + esc(d.file) + '</code></div>' +
+      '<div class="cd-btns">' +
+        '<a class="drv-btn" href="' + escAttr(d.url) + '" target="_blank" rel="noopener" aria-label="' + escAttr(c.id + " · 드라이브 " + d.folder + " 폴더 열기") + '"><span aria-hidden="true">📁</span> 드라이브 열기</a>' +
+        '<button class="fn-btn" type="button" data-filename="' + escAttr(d.file) + '" aria-label="' + escAttr(d.file + " 파일명 복사") + '"><span aria-hidden="true">📋</span> 파일명 복사</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderDrive() {
+    if (!DRIVE) return;
+    var folders = DRIVE.folders || {};
+    var chip = $("drive-chip");
+    if (chip && DRIVE.root && DRIVE.root.url) chip.href = DRIVE.root.url;
+    var sd = $("sd-drive");
+    if (sd && folders.voice && folders.voice.url) sd.href = folders.voice.url;
+    var tile = $("drive-tile");
+    if (!tile) return;
+    var items = [];
+    if (DRIVE.root && DRIVE.root.url) items.push({ cls: " root", name: "루트", sub: "전체", url: DRIVE.root.url });
+    if (folders["3"] && folders["3"].url) items.push({ cls: "", name: folders["3"].name, sub: "3-1 ~ 3-14", url: folders["3"].url });
+    if (folders["10"] && folders["10"].url) items.push({ cls: "", name: folders["10"].name, sub: "10-1 ~ 10-12", url: folders["10"].url });
+    if (folders.voice && folders.voice.url) items.push({ cls: "", name: folders.voice.name, sub: "대사 녹음", url: folders.voice.url });
+    tile.innerHTML =
+      '<div class="tile-head"><div class="t-title"><span aria-hidden="true">📁</span> Google Drive 업로드</div><span class="badge">비공개</span></div>' +
+      '<div class="drive-grid">' + items.map(function (it) {
+        return '<a class="drv-card' + it.cls + '" href="' + escAttr(it.url) + '" target="_blank" rel="noopener" aria-label="' + escAttr(it.name + " 드라이브 폴더 열기") + '">' +
+          '<span class="dc-name">' + esc(it.name) + '</span><span class="dc-sub">' + esc(it.sub) + '</span></a>';
+      }).join("") + '</div>' +
+      '<p class="drive-tip"><span class="tip-ico" aria-hidden="true">💡</span>' + esc(DRIVE.tip || "") + '</p>' +
+      '<p class="drive-note">컷 카드의 <b>파일명 복사</b> 버튼으로 저장 이름을 그대로 복사해요 · 예: 3-11(2).mp4</p>';
+  }
+
   /* ---------- cut cards ---------- */
   function mediaFor(c) {
     var z = zoneByKey[c.zone] || {};
@@ -541,6 +589,7 @@
       takesHTML(c) +
       '<div class="props-line"><span class="pl-label">소품</span>' + esc(c.props) + '</div>' +
       (c.moved ? '<div class="moved-note">↺ 원래 시간대 ' + esc(c.timeRaw) + ' → ' + esc(c.time) + '로 변경</div>' : "") +
+      driveRowHTML(c) +
       '<button class="done-btn" type="button" aria-pressed="false" aria-label="' + escAttr(c.id) + ' 촬영 완료"><span class="done-ico" aria-hidden="true"></span><span class="done-txt">촬영 완료</span></button>' +
     '</article>';
   }
@@ -574,6 +623,7 @@
       takesHTML(c) +
       '<div class="props-line"><span class="pl-label">소품</span>' + esc(c.props) + '</div>' +
       (c.moved ? '<div class="moved-note">↺ 원래 시간대 ' + esc(c.timeRaw) + ' → ' + esc(c.time) + '로 변경</div>' : "") +
+      driveRowHTML(c) +
       '<button class="done-btn" type="button" aria-pressed="false" aria-label="' + escAttr(c.id) + ' 촬영 완료"><span class="done-ico" aria-hidden="true"></span><span class="done-txt">촬영 완료</span></button>' +
     '</article>';
   }
@@ -1292,6 +1342,16 @@
       var scriptBtn = t.closest(".btn-script");
       if (scriptBtn) { openScript(scriptBtn.dataset.script); return; }
 
+      var fnBtn = t.closest(".fn-btn");
+      if (fnBtn) {
+        var fname = fnBtn.dataset.filename || "";
+        if (!fname) return;
+        copyText(fname).then(function (ok) {
+          toast(ok ? "복사됨: " + fname : "복사 실패 — " + fname + " 직접 입력해 주세요", { duration: 2200 });
+        });
+        return;
+      }
+
       var tmBtn = t.closest(".tm-btn");
       if (tmBtn) { startTimer(parseInt(tmBtn.dataset.sec, 10)); return; }
 
@@ -1472,6 +1532,7 @@
     lbDialog = $("lightbox");
     sdDialog = $("script-dialog");
     renderNotice();
+    renderDrive();
     renderSchedule();
     renderProgressShell();
     renderPrepSessions();

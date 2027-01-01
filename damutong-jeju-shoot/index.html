@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#07090c">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307090c'/%3E%3Crect x='7' y='11' width='18' height='10' rx='4' fill='none' stroke='%2334d399' stroke-width='2.2'/%3E%3Ccircle cx='11.5' cy='22' r='1.6' fill='%2334d399'/%3E%3Ccircle cx='16' cy='22' r='1.6' fill='%2334d399'/%3E%3Ccircle cx='20.5' cy='22' r='1.6' fill='%2334d399'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20270101d">
+<link rel="stylesheet" href="styles.css?v=20270101e">
 </head>
 <body>
 
@@ -23,6 +23,7 @@
     </div>
     <div class="head-side">
       <div class="stamp">촬영 <b>1/1(금) ~ 1/2(토)</b></div>
+      <a class="stamp drive-chip" id="drive-chip" target="_blank" rel="noopener" aria-label="Google Drive 업로드 루트 폴더 열기"><span aria-hidden="true">📁</span> 드라이브 업로드</a>
     </div>
   </div>
 </header>
@@ -97,6 +98,7 @@
 
   <!-- ─────────── 준비 ─────────── -->
   <section class="view" id="view-prep" aria-label="준비" hidden>
+    <article class="tile drive-tile" id="drive-tile" aria-label="Google Drive 업로드 안내"></article>
     <article class="tile" id="prep-tile" aria-label="촬영 전 준비 체크"></article>
     <article class="tile video-tile">
       <div class="tile-head">
@@ -179,6 +181,7 @@
     </div>
     <div class="sd-takes" id="sd-takes"></div>
     <label class="pitem sd-voice"><input type="checkbox" id="sd-voice"><span class="pbox" aria-hidden="true"></span><span class="ptext">후시녹음 완료</span></label>
+    <a class="sd-drive" id="sd-drive" target="_blank" rel="noopener" aria-label="Google Drive 후시녹음 폴더 열기"><span aria-hidden="true">📁</span> 후시녹음 폴더 열기</a>
     <div class="sd-nav">
       <button class="sd-btn sd-prev" id="sd-prev" type="button">◀ 이전 대사</button>
       <span class="sd-pos" id="sd-pos">— / 29</span>
@@ -192,9 +195,9 @@
   <button id="toast-act" type="button" hidden></button>
 </div>
 
-<script src="data.js?v=20270101a"></script>
+<script src="data.js?v=20270101b"></script>
 <script src="shoot-plan.js?v=20270101d"></script>
 <script src="assets/clips/clips.js?v=20270101f"></script>
-<script src="app.js?v=20270101d"></script>
+<script src="app.js?v=20270101e"></script>
 </body>
 </html>
