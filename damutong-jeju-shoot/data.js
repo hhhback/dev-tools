@@ -3,7 +3,7 @@
    - 시간대는 2027-01-01 확정 일정(스탠포드 1/1 오전 · 클럽이에스 1/1 밤~1/2 오전)으로 갱신해 표시. */
 window.SHOOT = {
   title: "다무통 제주 촬영 콘티 · 29컷",
-  updated: "2027-01-01",
+  updated: "2027-01-02",
 
   /* 일정 */
   schedule: [
@@ -165,7 +165,7 @@ window.SHOOT = {
       id: "3-1 식단", group: "clubes-table", outfit: "active", costume: "운동복",
       place: "클럽이에스 식탁", props: "닭가슴살 · 샐러드(제주 편의점) · 삼각대",
       time: "1/1(금) 밤 ~ 1/2(토) 아침", timeRaw: "1/1 밤 or 1/2 아침", moved: false,
-      line: `살 한번 빼보겠다고 식단 챙기랴, 운동하랴...`,
+      line: `살 한번 빼보겠다고 식단 챙기랴, 운동하랴…`,
       act: `닭가슴살·샐러드 식단 보여주기 (빠른 교차편집용)`,
       frame: "식탁 위 고각 · 접시 클로즈업", zone: "clubes_dining_meal"
     },
@@ -255,7 +255,7 @@ window.SHOOT = {
       id: "3-1 운동", group: "clubes-workout", outfit: "active", costume: "운동복(레깅스/반바지+상의)",
       place: "클럽이에스 거실·소파", props: "삼각대",
       time: "1/2(토) 오전 · 11:00 전", timeRaw: "1/2 아침 11시 전", moved: false,
-      line: `살 한번 빼보겠다고 식단 챙기랴, 운동하랴...`,
+      line: `살 한번 빼보겠다고 식단 챙기랴, 운동하랴…`,
       act: `맨몸 스쿼트 → 지친 표정으로 소파에 쓰러지기`,
       frame: "정면 전신 · 스쿼트 → 소파", zone: "clubes_sofa_workout"
     },
@@ -287,7 +287,7 @@ window.SHOOT = {
       id: "3-6", group: "clubes-workout", outfit: "active", costume: "운동복",
       place: "클럽이에스 거실 소파", props: "단일 헤드 마사지건 · 다무통 본체 · 삼각대",
       time: "1/2(토) 오전 · 11:00 전", timeRaw: "1/2 아침 11시 전", moved: false,
-      line: `기존 마사지건은 한 곳씩 옮겨가며 두드려야 하는데 / 얘는 무려 10개의 헤드가 동시에!`,
+      line: `기존 마사지건은 한 곳씩 옮겨가며 두드려야 하는데 얘는 무려 10개의 헤드가 동시에!`,
       act: `2분할 비교용 — 왼쪽 단일 헤드 마사지건 / 오른쪽 다무통 텐헤드 동시 마사지`,
       frame: "2분할 비교 (좌 마사지건 / 우 텐헤드)", zone: "clubes_sofa_workout"
     },
@@ -311,7 +311,7 @@ window.SHOOT = {
       id: "3-9", group: "clubes-workout", outfit: "active", costume: "운동복",
       place: "클럽이에스 거실 소파", props: "다무통 본체 · 삼각대",
       time: "1/2(토) 오전 · 11:00 전", timeRaw: "1/2 아침 11시 전", moved: false,
-      line: `1분에 무려 4,900번! 묵직하게 두드려주는데 와... 진짜 자극 장난 아니죠?`,
+      line: `1분에 무려 4,900번! 묵직하게 두들겨주는데 와… 진짜 자극 장난 아니죠?`,
       act: `뒤집고 버튼 '딸깍' → 손바닥 통통 튕김·손가락 떨림 초근접(실제 속도, 타격음 크게) → "어?" 웃음 → 배 출렁임 연결`,
       frame: "손바닥 초근접 · 타격음 강조", zone: "clubes_sofa_workout"
     },

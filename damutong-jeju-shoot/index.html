@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#07090c">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307090c'/%3E%3Crect x='7' y='11' width='18' height='10' rx='4' fill='none' stroke='%2334d399' stroke-width='2.2'/%3E%3Ccircle cx='11.5' cy='22' r='1.6' fill='%2334d399'/%3E%3Ccircle cx='16' cy='22' r='1.6' fill='%2334d399'/%3E%3Ccircle cx='20.5' cy='22' r='1.6' fill='%2334d399'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20270101f">
+<link rel="stylesheet" href="styles.css?v=20270102a">
 </head>
 <body>
 
@@ -132,6 +132,54 @@
     <article class="tile" id="after-tile" aria-label="촬영 후 업로드"></article>
   </section>
 
+  <!-- ─────────── 후시녹음 대사 (PDF 원문 · 프롬프터) ─────────── -->
+  <section class="view" id="view-vo" aria-label="후시녹음 대사" data-mode="script" data-theme="dark" hidden>
+    <div class="vo-bar">
+      <div class="vo-head">
+        <div class="vo-title">🎙️ 후시녹음 대사 <small>PDF 100% 대조</small></div>
+        <a class="vo-drive" id="vo-drive" target="_blank" rel="noopener" aria-label="Google Drive 후시녹음 폴더 열기"><span aria-hidden="true">📁</span> 후시녹음 드라이브 열기</a>
+      </div>
+      <div class="vo-row">
+        <div class="seg2 vo-seg" id="vo-plans" role="group" aria-label="기획안 선택">
+          <button class="seg2-btn" type="button" data-voplan="3" aria-pressed="true">기획안 3</button>
+          <button class="seg2-btn" type="button" data-voplan="10" aria-pressed="false">기획안 10</button>
+        </div>
+        <div class="seg2 vo-seg" id="vo-modes" role="group" aria-label="보기 방식">
+          <button class="seg2-btn" type="button" data-vomode="script" aria-pressed="true">전체 쭉 읽기</button>
+          <button class="seg2-btn" type="button" data-vomode="prompt" aria-pressed="false">한 컷씩 크게</button>
+        </div>
+      </div>
+      <div class="vo-row vo-tools">
+        <div class="vo-prog" aria-live="polite"><b id="vo-done">0</b><span>/ <span id="vo-total">14</span></span></div>
+        <div class="vo-progbar" id="vo-progbar" role="progressbar" aria-label="후시녹음 진행률" aria-valuemin="0" aria-valuemax="14" aria-valuenow="0"><i id="vo-fill"></i></div>
+        <button class="vo-tool" id="vo-a-minus" type="button" aria-label="글자 작게">A−</button>
+        <span class="vo-size-val" id="vo-size-val">22px</span>
+        <button class="vo-tool" id="vo-a-plus" type="button" aria-label="글자 크게">A+</button>
+        <button class="vo-tool vo-theme" id="vo-theme" type="button" aria-pressed="false" aria-label="다크·라이트 전환"><span id="vo-theme-ico" aria-hidden="true">🌙</span> <span id="vo-theme-txt">다크</span></button>
+      </div>
+    </div>
+
+    <div class="vo-script" id="vo-script" aria-label="기획안 전체 대사"></div>
+
+    <div class="vo-prompt" id="vo-prompt" aria-label="한 컷씩 프롬프터" hidden>
+      <div class="vp-head">
+        <span class="vp-pos" id="vp-pos">1 / 14</span>
+        <span class="vp-ref" id="vp-ref"></span>
+        <span class="vp-sec" id="vp-sec"></span>
+      </div>
+      <div class="vp-line"><span class="vp-text" id="vp-text"></span></div>
+      <div class="vp-tip" id="vp-tip"></div>
+      <div class="vp-meta">
+        <button class="vp-copy" id="vp-copy" type="button"></button>
+      </div>
+      <div class="vp-nav">
+        <button id="vp-prev" type="button" aria-label="이전 대사">◀ 이전</button>
+        <button id="vp-done" type="button" aria-pressed="false">완료 체크</button>
+        <button id="vp-next" type="button" aria-label="다음 대사">다음 ▶</button>
+      </div>
+    </div>
+  </section>
+
   <footer class="foot">
     <div>다무통 텐헤드 마사지기 · 제주 촬영 콘티 29컷</div>
     <div class="foot-sub">원문: 촬영 가이드 기획안 3 (1~14) · 기획안 10 (1~12, 9번 누락) · 완료 체크·세부 테이크·후시녹음·소품 체크는 이 브라우저에만 저장됩니다</div>
@@ -149,6 +197,9 @@
     </button>
     <button class="tab" type="button" data-tab="prep" aria-pressed="false">
       <span class="tb-ico" aria-hidden="true">🧳</span><span class="tb-label">준비</span>
+    </button>
+    <button class="tab" type="button" data-tab="vo" aria-pressed="false">
+      <span class="tb-ico" aria-hidden="true">🎙️</span><span class="tb-label">후시녹음</span>
     </button>
   </div>
 </nav>
@@ -195,9 +246,10 @@
   <button id="toast-act" type="button" hidden></button>
 </div>
 
-<script src="data.js?v=20270101b"></script>
-<script src="shoot-plan.js?v=20270101d"></script>
+<script src="data.js?v=20270102a"></script>
+<script src="shoot-plan.js?v=20270102a"></script>
+<script src="vo.js?v=20270102a"></script>
 <script src="assets/clips/clips.js?v=20270101f"></script>
-<script src="app.js?v=20270101f"></script>
+<script src="app.js?v=20270102a"></script>
 </body>
 </html>

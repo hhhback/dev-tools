@@ -6,13 +6,14 @@
   var TAKES = window.SHOOT_TAKES || {};
   var SESSIONS = window.SHOOT_SESSIONS || [];
   var VOICE_ORDER = window.SHOOT_VOICE_ORDER || [];
+  var VO = window.SHOOT_VO || { plans: [], entries: [] };
   var FRAMES = window.SHOOT_FRAMES || {};
   var MIN_SEC = window.SHOOT_MIN_SEC || {};
   var PREP = window.SHOOT_PREP || [];
   var AFTER = window.SHOOT_AFTER || [];
   var DRIVE = D.drive || null;
   var TOTAL = D.cuts.length;
-  var VIEWS = ["shoot", "status", "prep"];
+  var VIEWS = ["shoot", "status", "prep", "vo"];
   var LS = {
     done: "damutong-jeju-shoot/v1/done",
     props: "damutong-jeju-shoot/v1/props",
@@ -20,7 +21,8 @@
     session: "damutong-jeju-shoot/v2/session",
     takes: "damutong-jeju-shoot/v2/takes",
     voice: "damutong-jeju-shoot/v2/voice",
-    prep: "damutong-jeju-shoot/v2/prep"
+    prep: "damutong-jeju-shoot/v2/prep",
+    vo: "damutong-jeju-shoot/v3/vo"
   };
 
   var groupByKey = {}, outfitByKey = {}, zoneByKey = {}, cutById = {};
@@ -60,6 +62,18 @@
     };
   }
   function saveSession() { return saveObj(LS.session, session); }
+  function loadVo() {
+    var v = loadObj(LS.vo);
+    return {
+      plan: v.plan === "10" ? "10" : "3",
+      mode: v.mode === "prompt" ? "prompt" : "script",
+      scriptSize: (typeof v.scriptSize === "number" && v.scriptSize >= 18 && v.scriptSize <= 40) ? Math.round(v.scriptSize) : 22,
+      promptSize: (typeof v.promptSize === "number" && v.promptSize >= 22 && v.promptSize <= 52) ? Math.round(v.promptSize) : 28,
+      theme: v.theme === "light" ? "light" : "dark",
+      done: (v.done && typeof v.done === "object") ? v.done : {},
+      cur: typeof v.cur === "string" ? v.cur : ""
+    };
+  }
 
   var session = loadSession();
   var state = {
@@ -68,13 +82,14 @@
     props: loadObj(LS.props),
     takes: loadObj(LS.takes),
     voice: loadObj(LS.voice),
-    prep: loadObj(LS.prep)
+    prep: loadObj(LS.prep),
+    vo: loadVo()
   };
 
   var cellEls = {};
   var lastFocus = null;
   var lbDialog = null, sdDialog = null, sdCutId = null;
-  var scrollMemo = { shoot: 0, status: 0, prep: 0 };
+  var scrollMemo = { shoot: 0, status: 0, prep: 0, vo: 0 };
   var timerId = null, timerEnd = 0, timerSec = 0;
 
   /* ---------- utils ---------- */
@@ -831,8 +846,11 @@
     if (prev && prev !== v) scrollMemo[prev] = window.scrollY || 0;
     state.view = v;
     VIEWS.forEach(function (k) { $("view-" + k).hidden = (k !== v); });
+    document.body.dataset.view = v;
+    document.body.dataset.votheme = state.vo.theme;
     qsa(".tab").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.tab === v ? "true" : "false"); });
     try { localStorage.setItem(LS.view, v); } catch (e) {}
+    if (v === "vo") renderVo();
     if (v !== "prep") {
       var rv = $("ref-video");
       if (rv && !rv.paused) { try { rv.pause(); } catch (e) {} }
@@ -1161,6 +1179,188 @@
     renderScript();
   }
 
+  /* ---------- 후시녹음 탭 (PDF 원문 스크립트 · 프롬프터) ---------- */
+  function voEntries(plan) {
+    return VO.entries.filter(function (e) { return e.plan === plan; });
+  }
+  function voRecordable(plan) {
+    return voEntries(plan).filter(function (e) { return !e.missing; });
+  }
+  function voDoneCount(plan) {
+    var n = 0;
+    voRecordable(plan).forEach(function (e) { if (state.vo.done[e.id]) n++; });
+    return n;
+  }
+  function saveVo() { return saveObj(LS.vo, state.vo); }
+  function voCurList() { return voRecordable(state.vo.plan); }
+  function voCurIndex() {
+    var list = voCurList();
+    for (var i = 0; i < list.length; i++) if (list[i].id === state.vo.cur) return i;
+    return -1;
+  }
+  function voEnsureCur() {
+    var list = voCurList();
+    if (voCurIndex() >= 0) return;
+    var pick = null;
+    for (var i = 0; i < list.length; i++) { if (!state.vo.done[list[i].id]) { pick = list[i]; break; } }
+    state.vo.cur = pick ? pick.id : (list.length ? list[0].id : "");
+  }
+  function voFontSize() { return state.vo.mode === "prompt" ? state.vo.promptSize : state.vo.scriptSize; }
+
+  function voScriptHTML() {
+    return voEntries(state.vo.plan).map(function (e) {
+      if (e.missing) {
+        return '<article class="vo-card missing" data-vid="' + escAttr(e.id) + '">' +
+          '<div class="vc-top"><span class="vc-no">' + esc(e.id) + '</span>' +
+            '<span class="vc-ref">PDF 기획안 ' + esc(e.plan) + ' · ' + e.no + '번 (원본 누락)</span>' +
+            '<span class="vc-miss-tag">MISSING</span></div>' +
+          '<p class="vc-missing">원본 PDF 누락 (업체 확인 필요)</p>' +
+          '<div class="vc-foot"><span class="vc-tip">PDF에 ' + e.no + '번 대본 행이 없어 읽을 대사가 없습니다. 업체에 대사 확인 후 녹음하세요.</span></div>' +
+          '</article>';
+      }
+      var done = !!state.vo.done[e.id];
+      return '<article class="vo-card' + (done ? ' done' : '') + '" data-vid="' + escAttr(e.id) + '">' +
+        '<div class="vc-top">' +
+          '<span class="vc-no">' + esc(e.id) + '</span>' +
+          '<span class="vc-ref">PDF 기획안 ' + esc(e.plan) + ' · ' + e.no + '번 · p.' + esc(e.page) + '</span>' +
+          '<label class="vc-check"><input type="checkbox" data-vdone="' + escAttr(e.id) + '"' + (done ? ' checked' : '') + '><span class="pbox" aria-hidden="true"></span><span class="vc-ctext">완료</span></label>' +
+        '</div>' +
+        '<p class="vc-line">' + esc(e.lines.join("\n")) + '</p>' +
+        '<div class="vc-foot">' +
+          '<span class="vc-cuts">컷 ' + esc(e.cuts.join(" · ")) + '</span>' +
+          '<span class="vc-sec">약 ' + e.sec + '초</span>' +
+          '<span class="vc-tip">' + esc(e.tip) + '</span>' +
+        '</div>' +
+        '<div class="vc-actions">' +
+          '<button class="vc-copy" type="button" data-vocopy="' + escAttr(e.file) + '" aria-label="대사 파일명 ' + escAttr(e.file) + ' 복사"><span aria-hidden="true">📋</span> ' + esc(e.file) + '</button>' +
+        '</div>' +
+        '</article>';
+    }).join("");
+  }
+
+  function renderVoPrompt() {
+    var list = voCurList();
+    if (!list.length) return;
+    voEnsureCur();
+    var idx = voCurIndex();
+    if (idx < 0) idx = 0;
+    var e = list[idx];
+    var done = !!state.vo.done[e.id];
+    $("vp-pos").textContent = (idx + 1) + " / " + list.length;
+    $("vp-ref").textContent = "컷 " + e.cuts.join(" · ") + " · PDF " + e.plan + "-" + e.no + " (p." + e.page + ")";
+    $("vp-sec").textContent = "약 " + e.sec + "초";
+    $("vp-text").textContent = e.lines.join("\n");
+    $("vp-tip").textContent = e.tip;
+    $("vp-copy").textContent = "📋 " + e.file + " 복사";
+    $("vp-done").setAttribute("aria-pressed", done ? "true" : "false");
+    $("vp-done").textContent = done ? "✓ 완료됨" : "완료 체크";
+    $("vp-prev").disabled = idx <= 0;
+    $("vp-next").disabled = idx >= list.length - 1;
+  }
+
+  function renderVoProgress() {
+    var plan = state.vo.plan;
+    var total = voRecordable(plan).length;
+    var done = voDoneCount(plan);
+    $("vo-done").textContent = done;
+    $("vo-total").textContent = total;
+    var pct = total ? Math.round(done / total * 100) : 0;
+    $("vo-fill").style.width = pct + "%";
+    var pb = $("vo-progbar");
+    pb.setAttribute("aria-valuemax", total);
+    pb.setAttribute("aria-valuenow", done);
+  }
+
+  function renderVo() {
+    var view = $("view-vo");
+    if (!view) return;
+    view.dataset.mode = state.vo.mode;
+    view.dataset.theme = state.vo.theme;
+    qsa("#vo-plans .seg2-btn").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.voplan === state.vo.plan ? "true" : "false"); });
+    qsa("#vo-modes .seg2-btn").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.vomode === state.vo.mode ? "true" : "false"); });
+    view.style.setProperty("--vo-script-fs", state.vo.scriptSize + "px");
+    view.style.setProperty("--vo-prompt-fs", state.vo.promptSize + "px");
+    $("vo-size-val").textContent = voFontSize() + "px";
+    $("vo-theme").setAttribute("aria-pressed", state.vo.theme === "light" ? "true" : "false");
+    $("vo-theme-ico").textContent = state.vo.theme === "light" ? "☀️" : "🌙";
+    $("vo-theme-txt").textContent = state.vo.theme === "light" ? "라이트" : "다크";
+    var driveUrl = VO.driveUrl || (DRIVE && DRIVE.folders && DRIVE.folders.voice && DRIVE.folders.voice.url);
+    if (driveUrl) $("vo-drive").href = driveUrl;
+    $("vo-script").hidden = state.vo.mode === "prompt";
+    $("vo-prompt").hidden = state.vo.mode !== "prompt";
+    renderVoProgress();
+    if (state.vo.mode === "prompt") {
+      renderVoPrompt();
+    } else {
+      $("vo-script").innerHTML = voScriptHTML();
+    }
+  }
+
+  function setVoDone(id, on) {
+    if (on) state.vo.done[id] = true; else delete state.vo.done[id];
+    var ok = saveVo();
+    qsa("#vo-script .vo-card").forEach(function (c) { if (c.dataset.vid === id) c.classList.toggle("done", !!on); });
+    renderVoProgress();
+    if (state.vo.mode === "prompt") renderVoPrompt();
+    if (!ok) toast("후시녹음 체크 저장에 실패했어요", { duration: 2600 });
+    return ok;
+  }
+
+  function voPromptStep(dir) {
+    var list = voCurList();
+    var idx = voCurIndex();
+    if (idx < 0) idx = 0;
+    var n = idx + dir;
+    if (n < 0 || n >= list.length) return;
+    state.vo.cur = list[n].id;
+    saveVo();
+    renderVoPrompt();
+    window.scrollTo(0, 0);
+  }
+
+  function setVoMode(mode) {
+    if (mode !== "script" && mode !== "prompt") return;
+    state.vo.mode = mode;
+    if (mode === "prompt") voEnsureCur();
+    saveVo();
+    renderVo();
+    window.scrollTo(0, 0);
+  }
+
+  function setVoPlan(plan) {
+    if (plan !== "3" && plan !== "10") return;
+    state.vo.plan = plan;
+    state.vo.cur = "";
+    voEnsureCur();
+    saveVo();
+    renderVo();
+    window.scrollTo(0, 0);
+  }
+
+  function voResize(delta) {
+    if (state.vo.mode === "prompt") {
+      state.vo.promptSize = Math.max(22, Math.min(52, state.vo.promptSize + delta));
+    } else {
+      state.vo.scriptSize = Math.max(18, Math.min(40, state.vo.scriptSize + delta));
+    }
+    saveVo();
+    renderVo();
+  }
+
+  function voToggleTheme() {
+    state.vo.theme = state.vo.theme === "light" ? "dark" : "light";
+    document.body.dataset.votheme = state.vo.theme;
+    saveVo();
+    renderVo();
+  }
+
+  function voCopyFile(name) {
+    if (!name) return;
+    copyText(name).then(function (ok) {
+      toast(ok ? "파일명 복사됨: " + name : "복사 실패 — " + name + " 직접 입력해 주세요", { duration: 2200 });
+    });
+  }
+
   /* ---------- copy checklist ---------- */
   function buildChecklist() {
     var doneCount = D.cuts.filter(function (c) { return !!state.done[c.id]; }).length;
@@ -1301,7 +1501,7 @@
         applyFilters();
         return;
       }
-      var orderBtn = t.closest(".seg2-btn");
+      var orderBtn = t.closest(".seg2-btn[data-order]");
       if (orderBtn) {
         if (session.order !== orderBtn.dataset.order) {
           session.order = orderBtn.dataset.order;
@@ -1323,6 +1523,44 @@
 
       var tabBtn = t.closest(".tab");
       if (tabBtn) { setView(tabBtn.dataset.tab); return; }
+
+      var voPlanBtn = t.closest("[data-voplan]");
+      if (voPlanBtn) { setVoPlan(voPlanBtn.dataset.voplan); return; }
+      var voModeBtn = t.closest("[data-vomode]");
+      if (voModeBtn) { setVoMode(voModeBtn.dataset.vomode); return; }
+      if (t.closest("#vo-a-minus")) { voResize(-2); return; }
+      if (t.closest("#vo-a-plus")) { voResize(2); return; }
+      if (t.closest("#vo-theme")) { voToggleTheme(); return; }
+      if (t.closest("#vp-prev")) { voPromptStep(-1); return; }
+      if (t.closest("#vp-next")) { voPromptStep(1); return; }
+      if (t.closest("#vp-done")) {
+        var vcl = voCurList(), vci = voCurIndex();
+        if (vci < 0) return;
+        var vce = vcl[vci];
+        if (state.vo.done[vce.id]) {
+          setVoDone(vce.id, false);
+          toast("완료 체크 해제: " + vce.id, { duration: 1600 });
+        } else {
+          setVoDone(vce.id, true);
+          if (vci < vcl.length - 1) {
+            state.vo.cur = vcl[vci + 1].id;
+            saveVo();
+            renderVoPrompt();
+            window.scrollTo(0, 0);
+            toast(vce.id + " 완료 · 다음 대사로", { duration: 1600 });
+          } else {
+            toast(vce.id + " 완료 · 마지막 대사예요", { duration: 2000 });
+          }
+        }
+        return;
+      }
+      if (t.closest("#vp-copy")) {
+        var vcl2 = voCurList(), vci2 = voCurIndex();
+        if (vci2 >= 0) voCopyFile(vcl2[vci2].file);
+        return;
+      }
+      var voCopyBtn = t.closest("[data-vocopy]");
+      if (voCopyBtn) { voCopyFile(voCopyBtn.dataset.vocopy); return; }
 
       var cell = t.closest(".cell");
       if (cell) { jumpToCut(cell.dataset.cid); return; }
@@ -1438,6 +1676,10 @@
         if (!ok2) toast("세부 테이크 저장에 실패했어요", { duration: 2600 });
         return;
       }
+      if (t.matches("input[data-vdone]")) {
+        setVoDone(t.dataset.vdone, t.checked);
+        return;
+      }
       if (t.id === "sd-voice") {
         if (t.checked) state.voice[sdCutId] = true; else delete state.voice[sdCutId];
         var ok3 = saveObj(LS.voice, state.voice);
@@ -1445,6 +1687,13 @@
         if (!ok3) toast("후시녹음 체크 저장에 실패했어요", { duration: 2600 });
         return;
       }
+    });
+
+    document.addEventListener("keydown", function (ev) {
+      if (state.view !== "vo" || state.vo.mode !== "prompt") return;
+      if (sdDialog && sdDialog.open) return;
+      if (ev.key === "ArrowLeft") { ev.preventDefault(); voPromptStep(-1); }
+      else if (ev.key === "ArrowRight") { ev.preventDefault(); voPromptStep(1); }
     });
 
     if (lbDialog) {
@@ -1457,7 +1706,7 @@
   }
 
   /* ---------- backup export / import (v1·v2 localStorage 키) ---------- */
-  var BACKUP_KEYS = [LS.done, LS.props, LS.view, LS.session, LS.takes, LS.voice, LS.prep];
+  var BACKUP_KEYS = [LS.done, LS.props, LS.view, LS.session, LS.takes, LS.voice, LS.prep, LS.vo];
 
   function storageAvailable() {
     try { localStorage.setItem("__djs_test", "1"); localStorage.removeItem("__djs_test"); return true; } catch (e) { return false; }
@@ -1542,6 +1791,7 @@
     renderAfter();
     renderFilters();
     renderCards();
+    renderVo();
     bind();
     bindVideo();
     updatePropsUI();
