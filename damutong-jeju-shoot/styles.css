@@ -918,6 +918,7 @@ a.drive-chip:active { background: rgba(34, 211, 238, .2); }
 .drive-tip .tip-ico { margin-right: 5px; }
 .drive-note { margin: 6px 0 0; font-size: 11px; color: var(--ink-3); line-height: 1.5; word-break: keep-all; }
 .drive-note b { color: var(--ink-2); font-weight: 700; }
+.drive-note .nw { white-space: nowrap; }
 
 /* 컷 카드 · 집중 모드: 드라이브 열기 + 파일명 복사 */
 .cut-drive { margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--line); }
